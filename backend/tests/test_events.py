@@ -14,7 +14,7 @@ from app.core.config import get_settings
 from app.core.security import issue_access_token
 from app.db.session import get_session
 from app.main import app
-from app.models import Event, User
+from app.models import Booking, Event, User
 
 
 @pytest.fixture
@@ -252,3 +252,192 @@ def test_concurrent_create_translates_database_unique_violation(
             len(session.scalars(select(Event).where(Event.event_code == code)).all())
             == 1
         )
+
+
+@pytest.fixture
+def created_event(event_client, event_auth, event_payload):
+    response = event_client.post(
+        "/api/events", json=event_payload, headers=event_auth["admin"]
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
+@pytest.fixture
+def event_update(event_payload):
+    return {
+        key: value for key, value in event_payload.items() if key != "seats_available"
+    }
+
+
+def add_booking_history(db_session, event_id, status="confirmed"):
+    user_id = db_session.scalar(select(User.id).where(User.role == "user"))
+    booking = Booking(
+        user_id=user_id,
+        event_id=event_id,
+        tickets=2,
+        total_price=Decimal("39.90"),
+        status=status,
+    )
+    db_session.add(booking)
+    db_session.commit()
+    return booking.id
+
+
+def test_put_keeps_existing_code_inventory_and_booking_history(
+    event_client, event_auth, created_event, event_update, db_session
+):
+    event_id = created_event["id"]
+    booking_id = add_booking_history(db_session, event_id)
+    db_session.get(Event, event_id).seats_available = 10
+    db_session.commit()
+    replacement = event_update | {
+        "name": "Renamed",
+        "venue": "Main Hall",
+        "category": "Theatre",
+        "event_datetime": (datetime.now(UTC) + timedelta(days=10)).isoformat(),
+        "ticket_price": "49.50",
+    }
+
+    response = event_client.put(
+        f"/api/events/{event_id}", json=replacement, headers=event_auth["admin"]
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == event_id
+    assert body["event_code"] == created_event["event_code"]
+    for field in ("name", "venue", "category", "ticket_price"):
+        assert body[field] == replacement[field]
+    assert datetime.fromisoformat(body["event_datetime"]) == datetime.fromisoformat(
+        replacement["event_datetime"]
+    )
+    assert body["seats_available"] == 10
+    booking = db_session.get(Booking, booking_id)
+    assert (booking.event_id, booking.tickets, booking.total_price, booking.status) == (
+        event_id,
+        2,
+        Decimal("39.90"),
+        "confirmed",
+    )
+
+
+def test_put_allows_a_new_code_but_rejects_a_code_owned_by_another_event(
+    event_client, event_auth, created_event, event_update, event_payload, db_session
+):
+    headers = event_auth["admin"]
+    assert (
+        event_client.post(
+            "/api/events", json=event_payload | {"event_code": "TAKEN"}, headers=headers
+        ).status_code
+        == 201
+    )
+    url = f"/api/events/{created_event['id']}"
+
+    conflict = event_client.put(
+        url,
+        json=event_update | {"event_code": "TAKEN", "name": "Lost update"},
+        headers=headers,
+    )
+
+    assert conflict.status_code == 409
+    assert conflict.json() == {"detail": "Event code is already in use."}
+    assert db_session.get(Event, created_event["id"]).name == created_event["name"]
+    response = event_client.put(
+        url, json=event_update | {"event_code": "AVAILABLE"}, headers=headers
+    )
+    assert response.status_code == 200
+    assert response.json()["event_code"] == "AVAILABLE"
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {"seats_available": 50},
+        {"seats_available": 0},
+        {"category": ""},
+        {"ticket_price": "-1"},
+        {"event_datetime": "2030-01-01T01:00:00"},
+    ],
+)
+def test_put_rejects_invalid_updates_and_explicit_inventory(
+    event_client, event_auth, created_event, event_update, invalid, db_session
+):
+    event_id = created_event["id"]
+    response = event_client.put(
+        f"/api/events/{event_id}",
+        json=event_update | invalid,
+        headers=event_auth["admin"],
+    )
+    assert response.status_code == 422
+    assert (
+        db_session.get(Event, event_id).seats_available
+        == created_event["seats_available"]
+    )
+
+
+def test_put_requires_all_event_details(
+    event_client, event_auth, created_event, event_update
+):
+    del event_update["venue"]
+    response = event_client.put(
+        f"/api/events/{created_event['id']}",
+        json=event_update,
+        headers=event_auth["admin"],
+    )
+    assert response.status_code == 422
+
+
+def test_admin_deletes_event_without_booking_history(
+    event_client, event_auth, created_event, db_session
+):
+    event_id = created_event["id"]
+    response = event_client.delete(
+        f"/api/events/{event_id}", headers=event_auth["admin"]
+    )
+    assert response.status_code == 204
+    assert response.content == b""
+    assert db_session.get(Event, event_id) is None
+
+
+@pytest.mark.parametrize("status", ["confirmed", "cancelled"])
+def test_delete_preserves_booking_history(
+    event_client, event_auth, created_event, db_session, status
+):
+    event_id = created_event["id"]
+    booking_id = add_booking_history(db_session, event_id, status)
+    response = event_client.delete(
+        f"/api/events/{event_id}", headers=event_auth["admin"]
+    )
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "Event has booking history and cannot be deleted."
+    }
+    assert db_session.get(Event, event_id) is not None
+    assert db_session.get(Booking, booking_id).status == status
+
+
+@pytest.mark.parametrize("method", ["PUT", "DELETE"])
+def test_update_and_delete_report_missing_events(
+    event_client, event_auth, event_update, method
+):
+    response = event_client.request(
+        method, "/api/events/2147483647", json=event_update, headers=event_auth["admin"]
+    )
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Event not found."}
+
+
+@pytest.mark.parametrize("method", ["PUT", "DELETE"])
+@pytest.mark.parametrize(("role", "expected"), [(None, 401), ("user", 403)])
+def test_update_and_delete_require_admin(
+    event_client, event_auth, created_event, event_update, method, role, expected
+):
+    response = event_client.request(
+        method,
+        f"/api/events/{created_event['id']}",
+        json=event_update,
+        headers=event_auth.get(role),
+    )
+    assert response.status_code == expected
