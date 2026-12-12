@@ -1,7 +1,8 @@
 # Event Ticket Booking System
 
 Incubyte TDD Kata. The project provides a FastAPI liveness endpoint,
-separate local PostgreSQL services, and a migrated user, event, and booking schema.
+authentication, separate local PostgreSQL services, and a migrated user, event,
+and booking schema.
 
 ## Prerequisites
 
@@ -39,6 +40,36 @@ the environment or ignored `.env` files.
 From the repository root, inspect both databases with `docker compose ps`.
 To stop the services while keeping their data, run `docker compose stop`.
 
+## Authentication
+
+Set a randomly generated `JWT_SECRET` of at least 32 bytes in the process
+environment or the ignored root `.env`. For a new local setup, run this once
+from the repository root to append a key without printing it:
+
+```sh
+python3.12 -c 'import secrets; print("\nJWT_SECRET=" + secrets.token_urlsafe(48))' >> .env
+```
+
+- `POST /api/auth/register` accepts JSON with `name`, `email`, and `password`.
+  Passwords must contain 12–128 characters. Successful registration returns
+  HTTP 201 and a regular-user profile.
+- `POST /api/auth/login` accepts JSON with `email` and `password`. It returns
+  an access token, `token_type: "bearer"`, and the user profile. Access tokens
+  expire in 30 minutes. Send them as `Authorization: Bearer <access_token>`.
+- Authorization dependencies load the current role from PostgreSQL. Missing
+  or invalid authentication returns 401, and a non-admin receives 403 on
+  admin-only routes.
+
+To create an administrator after applying migrations, run from `backend/`:
+
+```sh
+uv run python -m app.cli.create_admin --name "Local Admin" --email admin@example.com
+```
+
+Enter and confirm the password at the hidden terminal prompts. The CLI uses
+the configured `DATABASE_URL` and rejects an email already registered. An
+existing regular account retains its role.
+
 ## Tests and lint
 
 From `backend/`:
@@ -58,6 +89,7 @@ uv run --locked ruff format --check .
 ChatGPT contributed to the assessment requirements review and stage planning.
 Codex implemented the Stage 1 foundation, ran verification, and recorded the
 health endpoint's failing and passing steps in Git. Codex also implemented
-and tested the Stage 2 models, migrations, and PostgreSQL test isolation. Using AI accelerated
-setup and review while the observed test runs established the endpoint behavior.
+and tested the PostgreSQL models, migrations, isolated tests, and authentication.
+Using AI accelerated setup and review while the observed test runs established
+the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.

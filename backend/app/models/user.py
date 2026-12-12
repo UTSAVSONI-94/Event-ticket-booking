@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import CheckConstraint, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
+from app.core.email import normalize_email
 from app.models.base import Base
 
 if TYPE_CHECKING:
@@ -35,5 +36,5 @@ class User(Base):
     )
 
     @validates("email")
-    def normalize_email(self, key: str, value: str) -> str:
-        return value.strip().lower()
+    def normalize_address(self, key: str, value: str) -> str:
+        return normalize_email(value)

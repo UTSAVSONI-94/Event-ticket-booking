@@ -54,6 +54,7 @@ def test_register_normalizes_email_and_stores_only_argon2_hash(auth_client, db_s
         {"email": "invalid"},
         {"password": "short-pw"},
         {"name": "   "},
+        {"name": "Ada\x00"},
         {"role": "admin"},
     ],
 )
@@ -98,7 +99,11 @@ def test_login_returns_signed_short_lived_access_token(auth_client):
 
 @pytest.mark.parametrize(
     ("email", "password"),
-    [("ada@example.com", "incorrect password"), ("unknown@example.com", PASSWORD)],
+    [
+        ("ada@example.com", "incorrect password"),
+        ("unknown@example.com", PASSWORD),
+        ("ada\x00@example.com", PASSWORD),
+    ],
 )
 def test_login_rejects_bad_credentials_generically(auth_client, email, password):
     assert auth_client.post("/api/auth/register", json=USER).status_code == 201
@@ -157,6 +162,8 @@ def bearer(token):
         "no-iat",
         "no-sub",
         "unknown",
+        "invalid-sub",
+        "invalid-exp",
     ],
 )
 def test_current_user_rejects_invalid_authentication(
@@ -180,6 +187,8 @@ def test_current_user_rejects_invalid_authentication(
         "no-iat": sign_token(user.id, omit="iat"),
         "no-sub": sign_token(user.id, omit="sub"),
         "unknown": sign_token(user.id + 100),
+        "invalid-sub": sign_token("not-a-user-id"),
+        "invalid-exp": sign_token(user.id, exp="4102444800"),
     }[scenario]
     response = protected_client.get("/current", headers=bearer(token) if token else {})
 

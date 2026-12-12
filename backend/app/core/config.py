@@ -14,6 +14,7 @@ class Settings(BaseSettings):
 
     database_url: SecretStr
     test_database_url: SecretStr | None = None
+    jwt_secret: SecretStr | None = None
 
 
 @lru_cache
