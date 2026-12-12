@@ -1,7 +1,7 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.dependencies import AdminUser, CurrentUser, DatabaseSession
-from app.schemas.events import EventCreate, EventView
+from app.schemas.events import EventCreate, EventDetails, EventView
 from app.services import events
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -22,3 +22,30 @@ def create_event(
 @router.get("")
 def list_events(session: DatabaseSession, user: CurrentUser) -> list[EventView]:
     return events.list_upcoming_events(session)
+
+
+@router.put("/{event_id}")
+def update_event(
+    event_id: int, payload: EventDetails, session: DatabaseSession, admin: AdminUser
+) -> EventView:
+    try:
+        return events.update_event(session, event_id, payload)
+    except events.EventNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Event not found.") from error
+    except events.DuplicateEventCodeError as error:
+        raise HTTPException(
+            status_code=409, detail="Event code is already in use."
+        ) from error
+
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_event(event_id: int, session: DatabaseSession, admin: AdminUser) -> Response:
+    try:
+        events.delete_event(session, event_id)
+    except events.EventNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Event not found.") from error
+    except events.EventHasBookingsError as error:
+        raise HTTPException(
+            status_code=409, detail="Event has booking history and cannot be deleted."
+        ) from error
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -70,6 +70,25 @@ Enter and confirm the password at the hidden terminal prompts. The CLI uses
 the configured `DATABASE_URL` and rejects an email already registered. An
 existing regular account retains its role.
 
+## Event management
+
+Use a bearer token on all event routes. Admins create events with
+`POST /api/events`. Supply `event_code`, `name`, `venue`, `category`,
+`event_datetime` with an explicit timezone offset, `ticket_price` with up
+to two decimal places, and a non-negative integer `seats_available`.
+Prices are serialized as decimal strings. `GET /api/events` returns upcoming
+events in date and ID order, including sold-out events.
+
+`PUT /api/events/{id}` is an admin-only full replacement of the six detail
+fields. Supply all six fields each time, including the event code. The held
+code can be reused on the same event. Omit `seats_available` from PUT. The
+server rejects it with 422 and preserves remaining inventory and historical
+booking prices.
+
+`DELETE /api/events/{id}` is admin-only. It returns 204 on success, 404
+for a missing event, and 409 if the event has any booking history, including
+cancelled bookings.
+
 ## Tests and lint
 
 From `backend/`:

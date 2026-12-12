@@ -1,19 +1,29 @@
-from psycopg.errors import UniqueViolation
-from sqlalchemy import func, select
+from psycopg.errors import ForeignKeyViolation, UniqueViolation
+from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Event
-from app.schemas.events import EventCreate, EventView
+from app.models import Booking, Event
+from app.schemas.events import EventCreate, EventDetails, EventView
 
 
 class DuplicateEventCodeError(Exception):
     pass
 
 
-def ensure_event_code_available(session: Session, code: str) -> None:
+class EventNotFoundError(Exception):
+    pass
+
+
+class EventHasBookingsError(Exception):
+    pass
+
+
+def ensure_event_code_available(
+    session: Session, code: str, *, current_event_id: int | None = None
+) -> None:
     existing_id = session.scalar(select(Event.id).where(Event.event_code == code))
-    if existing_id is not None:
+    if existing_id is not None and existing_id != current_event_id:
         raise DuplicateEventCodeError
 
 
@@ -49,3 +59,40 @@ def list_upcoming_events(session: Session) -> list[EventView]:
         .order_by(Event.event_datetime, Event.id)
     )
     return [EventView.model_validate(event) for event in events]
+
+
+def get_event_for_update(session: Session, event_id: int) -> Event:
+    event = session.scalar(
+        select(Event)
+        .where(Event.id == event_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if event is None:
+        raise EventNotFoundError
+    return event
+
+
+def update_event(session: Session, event_id: int, payload: EventDetails) -> EventView:
+    event = get_event_for_update(session, event_id)
+    ensure_event_code_available(session, payload.event_code, current_event_id=event.id)
+    for field, value in payload.model_dump().items():
+        setattr(event, field, value)
+    return save_event(session, event)
+
+
+def delete_event(session: Session, event_id: int) -> None:
+    event = get_event_for_update(session, event_id)
+    if session.scalar(select(exists().where(Booking.event_id == event.id))):
+        raise EventHasBookingsError
+    session.delete(event)
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        if (
+            isinstance(error.orig, ForeignKeyViolation)
+            and error.orig.diag.constraint_name == "fk_bookings_event_id"
+        ):
+            raise EventHasBookingsError from error
+        raise
