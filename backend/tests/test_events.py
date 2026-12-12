@@ -150,6 +150,7 @@ def test_duplicate_event_code_returns_conflict(
         ("event_datetime", "tomorrow"),
         ("event_datetime", "2030-12-01T19:00:00"),
         ("event_datetime", 1_920_000_000),
+        ("event_datetime", "0001-01-01T00:00:00+01:00"),
         ("ticket_price", "-0.01"),
         ("ticket_price", "1.123"),
         ("ticket_price", "10000000000.00"),
@@ -566,3 +567,25 @@ def test_concurrent_seat_additions_lock_the_event_row(
     assert totals in ([17, 24], [19, 24])
     with Session(test_engine) as session:
         assert session.get(Event, event_id).seats_available == 24
+
+
+def test_list_preserves_details_of_events_created_before_the_api(
+    event_client, event_auth, db_session
+):
+    event = Event(
+        event_code="LEGACY-" + "X" * 130,
+        name="  Original title  ",
+        venue="City Hall",
+        category="Music",
+        event_datetime=datetime.now(UTC) + timedelta(days=1),
+        ticket_price=Decimal("19.95"),
+        seats_available=0,
+    )
+    db_session.add(event)
+    db_session.commit()
+
+    response = event_client.get("/api/events", headers=event_auth["user"])
+
+    assert response.status_code == 200
+    assert response.json()[0]["event_code"] == event.event_code
+    assert response.json()[0]["name"] == event.name
