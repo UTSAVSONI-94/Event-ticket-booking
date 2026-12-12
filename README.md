@@ -120,6 +120,11 @@ npm run format:check
 npm run build
 ```
 
+## Full-stack integration
+
+See [the full-stack integration checks](docs/integration.md) for the isolated
+Playwright runner, restart verification, and manual browser procedures.
+
 ## Frontend API contract
 
 See [the API contract](docs/api-contract.md) for the request and response
@@ -228,7 +233,7 @@ health endpoint's failing and passing steps in Git. Codex also implemented
 and tested the PostgreSQL models, migrations, isolated tests, authentication,
 protected event management, event search, ticket booking, booking history,
 transactional cancellation, backend contract verification, and the Evently
-frontend foundation, authentication, event discovery, booking, cancellation, and admin event management. ImageGen provided the discovery page's concert photograph.
+frontend foundation, authentication, event discovery, booking, cancellation, admin event management, and full-stack verification. ImageGen provided the discovery page's concert photograph.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.

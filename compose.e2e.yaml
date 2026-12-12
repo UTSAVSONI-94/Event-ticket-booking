@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: tickets_e2e
+      POSTGRES_USER: tickets_e2e
+      POSTGRES_PASSWORD: ${E2E_DB_PASSWORD:?Use the isolated integration runner}
+    ports:
+      - target: 5432
+        published: "${E2E_DB_PORT:?Use the isolated integration runner}"
+        host_ip: 127.0.0.1
+    volumes:
+      - e2e_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tickets_e2e", "-d", "tickets_e2e"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  e2e_data:
