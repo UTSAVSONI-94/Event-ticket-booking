@@ -1,8 +1,8 @@
 from sqlalchemy import DateTime, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models import Booking
-from app.schemas.bookings import BookingView
+from app.schemas.bookings import BookingHistoryView, BookingView
 from app.services.events import get_event_for_update
 
 
@@ -47,3 +47,13 @@ def book_tickets(
         session.rollback()
         raise
     return result
+
+
+def list_user_bookings(session: Session, user_id: int) -> list[BookingHistoryView]:
+    bookings = session.scalars(
+        select(Booking)
+        .options(joinedload(Booking.event, innerjoin=True))
+        .where(Booking.user_id == user_id)
+        .order_by(Booking.booked_at.desc(), Booking.id.desc())
+    )
+    return [BookingHistoryView.model_validate(booking) for booking in bookings]

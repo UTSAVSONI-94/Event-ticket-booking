@@ -129,6 +129,13 @@ locks the event row before checking inventory and the start time. It uses
 the same lock as add-seats and commits the booking and inventory together.
 The stored total uses the ticket price at booking time.
 
+## Booking history
+
+`GET /api/bookings/me` requires a bearer token and returns the signed-in
+user's confirmed and cancelled bookings, newest first by booking time and
+then by ID. Each booking includes its historical total and an `event`
+object with the event's current name, code, venue, category, and start time.
+
 ## Tests and lint
 
 From `backend/`:

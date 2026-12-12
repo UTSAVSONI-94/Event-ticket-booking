@@ -22,3 +22,18 @@ class BookingView(BaseModel):
     total_price: Decimal
     booked_at: UTCDateTime
     status: Literal["confirmed", "cancelled"]
+
+
+class BookingEventView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_code: str
+    name: str
+    venue: str
+    category: str
+    event_datetime: UTCDateTime
+
+
+class BookingHistoryView(BookingView):
+    event: BookingEventView
