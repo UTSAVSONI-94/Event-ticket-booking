@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.dependencies import AdminUser, CurrentUser, DatabaseSession
-from app.schemas.events import EventCreate, EventDetails, EventView
+from app.schemas.events import AddSeats, EventCreate, EventDetails, EventView
 from app.services import events
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -49,3 +49,17 @@ def delete_event(event_id: int, session: DatabaseSession, admin: AdminUser) -> R
             status_code=409, detail="Event has booking history and cannot be deleted."
         ) from error
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{event_id}/add-seats")
+def add_seats(
+    event_id: int, payload: AddSeats, session: DatabaseSession, admin: AdminUser
+) -> EventView:
+    try:
+        return events.add_seats(session, event_id, payload.seats)
+    except events.EventNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Event not found.") from error
+    except events.EventInventoryLimitError as error:
+        raise HTTPException(
+            status_code=409, detail="Adding seats would exceed the inventory limit."
+        ) from error

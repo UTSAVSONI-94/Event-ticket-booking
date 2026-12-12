@@ -89,6 +89,11 @@ booking prices.
 for a missing event, and 409 if the event has any booking history, including
 cancelled bookings.
 
+`POST /api/events/{id}/add-seats` is admin-only. Send `{"seats": 50}` with a
+positive JSON integer. The server locks the event row, increments remaining
+inventory in one transaction, and returns the updated event. An increase
+beyond the PostgreSQL integer limit returns 409.
+
 ## Tests and lint
 
 From `backend/`:
@@ -108,7 +113,8 @@ uv run --locked ruff format --check .
 ChatGPT contributed to the assessment requirements review and stage planning.
 Codex implemented the Stage 1 foundation, ran verification, and recorded the
 health endpoint's failing and passing steps in Git. Codex also implemented
-and tested the PostgreSQL models, migrations, isolated tests, and authentication.
+and tested the PostgreSQL models, migrations, isolated tests, authentication,
+and protected event management.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.

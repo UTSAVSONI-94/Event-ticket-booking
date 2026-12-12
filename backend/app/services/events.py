@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Booking, Event
-from app.schemas.events import EventCreate, EventDetails, EventView
+from app.schemas.events import MAX_SEATS, EventCreate, EventDetails, EventView
 
 
 class DuplicateEventCodeError(Exception):
@@ -16,6 +16,10 @@ class EventNotFoundError(Exception):
 
 
 class EventHasBookingsError(Exception):
+    pass
+
+
+class EventInventoryLimitError(Exception):
     pass
 
 
@@ -96,3 +100,12 @@ def delete_event(session: Session, event_id: int) -> None:
         ):
             raise EventHasBookingsError from error
         raise
+
+
+def add_seats(session: Session, event_id: int, seats: int) -> EventView:
+    event = get_event_for_update(session, event_id)
+    updated_seats = event.seats_available + seats
+    if updated_seats > MAX_SEATS:
+        raise EventInventoryLimitError
+    event.seats_available = updated_seats
+    return save_event(session, event)

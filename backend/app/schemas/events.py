@@ -45,3 +45,9 @@ class EventView(EventCreate):
     id: int
     created_at: UTCDateTime
     updated_at: UTCDateTime
+
+
+class AddSeats(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    seats: Annotated[int, Field(strict=True, gt=0, le=MAX_SEATS)]
