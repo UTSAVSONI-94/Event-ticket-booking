@@ -1,5 +1,5 @@
 import { CircleCheck, Ticket } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiClient } from '../api/client'
 import type { BookingHistoryView } from '../api/types'
@@ -28,6 +28,7 @@ export function MyBookingsPage() {
   const [version, setVersion] = useState(0)
   const [selection, setSelection] = useState<BookingHistoryView>()
   const [completed, setCompleted] = useState<number>()
+  const confirmation = useRef<HTMLParagraphElement>(null)
 
   const loading = history?.version !== version
   const failed = history?.version === version && history.failed
@@ -58,6 +59,11 @@ export function MyBookingsPage() {
     return () => controller.abort()
   }, [version])
 
+  useEffect(() => {
+    // The original dialog trigger is removed when the booking is cancelled.
+    if (completed !== undefined) confirmation.current?.focus()
+  }, [completed])
+
   function reload() {
     setVersion((current) => current + 1)
   }
@@ -86,6 +92,8 @@ export function MyBookingsPage() {
       </h1>
       {completed !== undefined && (
         <p
+          ref={confirmation}
+          tabIndex={-1}
           role="status"
           className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900"
         >

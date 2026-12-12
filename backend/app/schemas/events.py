@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from typing import Annotated
@@ -22,10 +23,20 @@ RequiredText = Annotated[
 ]
 
 
+ISO_TIMESTAMP = re.compile(
+    r"[0-9W-]+[Tt ][0-9:.,]+(?:[Zz]|[+-](?:[01][0-9]|2[0-3])(?::?[0-5][0-9])?)"
+)
+
+
 def parse_event_datetime(value: object) -> datetime:
     if isinstance(value, str):
+        # fromisoformat accepts arbitrary separators and normalizes invalid offset minutes.
+        if not ISO_TIMESTAMP.fullmatch(value):
+            raise ValueError("Use an ISO date and time with a timezone offset.")
         try:
-            value = datetime.fromisoformat(value)
+            value = datetime.fromisoformat(
+                value[:-1] + "Z" if value.endswith("z") else value
+            )
         except ValueError as error:
             raise ValueError(
                 "Use an ISO date and time with a timezone offset."

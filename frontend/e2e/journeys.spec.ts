@@ -192,6 +192,7 @@ test('booking and cancellation update PostgreSQL inventory and preserve the book
   dialog = page.getByRole('dialog', { name: 'Cancel booking?' })
   await dialog.getByRole('button', { name: 'Confirm cancellation' }).click()
   await expect(booking.getByText('Cancelled', { exact: true })).toBeVisible()
+  await expect(page.getByRole('status')).toBeFocused()
   await expect(booking.getByText('39.90', { exact: true })).toBeVisible()
   await expect(
     booking.getByRole('button', { name: 'Cancel booking for Harbour Jazz' }),

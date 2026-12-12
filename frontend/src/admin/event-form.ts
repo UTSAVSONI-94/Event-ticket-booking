@@ -4,10 +4,10 @@ import type {
   EventView,
 } from '../api/types'
 
-export type EventField = keyof CreateEventRequest
+type EventField = keyof CreateEventRequest
 export type FormField = EventField | 'seats'
 export type FieldErrors = Partial<Record<FormField, string>>
-export type EventForm = Record<EventField, string>
+type EventForm = Record<EventField, string>
 
 const maxInteger = 2_147_483_647
 
@@ -18,7 +18,7 @@ export const eventTextFields = [
   ['category', 'Category'],
 ] as const
 
-export function localDateInput(date: Date) {
+function localDateInput(date: Date) {
   const pad = (value: number) => String(value).padStart(2, '0')
   const year = String(date.getFullYear()).padStart(4, '0')
   return `${year}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
