@@ -33,6 +33,7 @@ export function testToken(expiresInSeconds = 1800) {
 
 export const adapter = vi.fn<AxiosAdapter>()
 export const eventsAdapter = vi.fn<AxiosAdapter>()
+export const bookingsAdapter = vi.fn<AxiosAdapter>()
 const originalAdapter = apiClient.defaults.adapter
 
 beforeEach(() => {
@@ -41,10 +42,13 @@ beforeEach(() => {
   adapter.mockRejectedValue(new Error('Unexpected API request in test'))
   eventsAdapter.mockReset()
   eventsAdapter.mockImplementation(async (config) => reply(config, []))
-  apiClient.defaults.adapter = (config) =>
-    config.url?.startsWith('/api/events')
-      ? eventsAdapter(config)
-      : adapter(config)
+  bookingsAdapter.mockReset()
+  bookingsAdapter.mockImplementation(async (config) => reply(config, []))
+  apiClient.defaults.adapter = (config) => {
+    if (config.url?.startsWith('/api/events')) return eventsAdapter(config)
+    if (config.url?.startsWith('/api/bookings')) return bookingsAdapter(config)
+    return adapter(config)
+  }
 })
 
 afterEach(() => {

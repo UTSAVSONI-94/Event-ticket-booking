@@ -5,6 +5,7 @@ import { apiClient } from './api/client'
 import {
   adapter,
   adminUser,
+  bookingsAdapter,
   regularUser,
   reply,
   testToken,
@@ -109,7 +110,7 @@ test('an unauthorized protected request after restoration ends the session', asy
   adapter.mockImplementationOnce(async (config) => reply(config, regularUser))
   visit('/my-bookings')
   await screen.findByRole('heading', { name: 'My bookings' })
-  adapter.mockImplementationOnce(async (config) => {
+  bookingsAdapter.mockImplementationOnce(async (config) => {
     expect(config.headers.get('Authorization')).toBe(`Bearer ${token}`)
     return reply(config, { detail: 'Invalid authentication' }, 401)
   })
