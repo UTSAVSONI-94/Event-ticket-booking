@@ -1,26 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { beforeAll, expect, test } from 'vitest'
+import { expect, test } from 'vitest'
 import { Dialog } from './Dialog'
-
-beforeAll(() => {
-  // jsdom does not implement the native dialog top layer.
-  if (!HTMLDialogElement.prototype.showModal) {
-    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        this.open = true
-      },
-    })
-    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        this.open = false
-      },
-    })
-  }
-})
 
 test('dialog has a name, focuses its close button, and restores focus after escape', async () => {
   function Example() {

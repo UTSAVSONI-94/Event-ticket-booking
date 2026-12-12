@@ -32,13 +32,19 @@ export function testToken(expiresInSeconds = 1800) {
 }
 
 export const adapter = vi.fn<AxiosAdapter>()
+export const eventsAdapter = vi.fn<AxiosAdapter>()
 const originalAdapter = apiClient.defaults.adapter
 
 beforeEach(() => {
   sessionStorage.clear()
   adapter.mockReset()
   adapter.mockRejectedValue(new Error('Unexpected API request in test'))
-  apiClient.defaults.adapter = adapter
+  eventsAdapter.mockReset()
+  eventsAdapter.mockImplementation(async (config) => reply(config, []))
+  apiClient.defaults.adapter = (config) =>
+    config.url?.startsWith('/api/events')
+      ? eventsAdapter(config)
+      : adapter(config)
 })
 
 afterEach(() => {
