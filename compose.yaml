@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: tickets
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
@@ -22,7 +22,7 @@ services:
       POSTGRES_USER: tickets_test
       POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:?Copy .env.example to .env}
     ports:
-      - "127.0.0.1:5434:5432"
+      - "127.0.0.1:${TEST_POSTGRES_PORT:-55433}:5432"
     volumes:
       - postgres_test_data:/var/lib/postgresql
     healthcheck:

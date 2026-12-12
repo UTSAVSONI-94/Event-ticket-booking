@@ -23,8 +23,10 @@ In another terminal, run `curl --fail --silent --show-error http://127.0.0.1:800
 Expect HTTP 200 and `{"status":"ok"}`. This checks application liveness independently
 of PostgreSQL.
 
-Development PostgreSQL listens on localhost port 5433, and test PostgreSQL
-listens on localhost port 5434. Each has its own database, credentials, and volume.
+Development PostgreSQL listens on localhost port 55432, and test PostgreSQL
+listens on localhost port 55433. Each has its own database, credentials, and volume. If a host port is in use,
+change `POSTGRES_PORT` or `TEST_POSTGRES_PORT` and the corresponding URL in
+`.env`.
 The backend reads `DATABASE_URL` and `TEST_DATABASE_URL` from the root `.env`,
 with process environment variables taking precedence. The health test needs
 neither database. Future database integration tests use the test database.
