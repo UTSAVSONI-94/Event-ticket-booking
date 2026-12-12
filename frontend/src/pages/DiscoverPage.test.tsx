@@ -288,6 +288,23 @@ test('successful booking uses the server total, avoids optimistic changes, and r
   expect(await screen.findByText('1 seat available')).toBeVisible()
 })
 
+test('focuses the confirmation when booking the last available seat', async () => {
+  const lastSeat = { ...concert, seats_available: 1 }
+  start([lastSeat])
+  const { user, dialog } = await openBooking()
+  eventsAdapter.mockImplementation(async (config) =>
+    config.method === 'post'
+      ? reply(config, { total_price: '19.95', tickets: 1 }, 201)
+      : reply(config, [{ ...lastSeat, seats_available: 0 }]),
+  )
+
+  await user.click(dialog.getByRole('button', { name: 'Confirm booking' }))
+
+  expect(await screen.findByText('Sold out')).toBeVisible()
+  const confirmation = screen.getByText(/Booking confirmed.*19\.95/)
+  expect(confirmation.closest('[role="status"]')).toHaveFocus()
+})
+
 test('shows the backend booking conflict and refreshes the active search', async () => {
   start()
   await screen.findByRole('article', { name: 'Harbour Jazz' })
