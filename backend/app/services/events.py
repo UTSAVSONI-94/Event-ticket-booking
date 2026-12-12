@@ -143,7 +143,13 @@ def delete_event(session: Session, event_id: int) -> None:
 def add_seats(session: Session, event_id: int, seats: int) -> EventView:
     event = get_event_for_update(session, event_id)
     updated_seats = event.seats_available + seats
-    if updated_seats > MAX_SEATS:
+    confirmed_tickets = session.scalar(
+        select(func.coalesce(func.sum(Booking.tickets), 0)).where(
+            Booking.event_id == event.id, Booking.status == "confirmed"
+        )
+    )
+    # The shared event lock keeps outstanding tickets and free seats consistent.
+    if updated_seats + confirmed_tickets > MAX_SEATS:
         raise EventInventoryLimitError
     event.seats_available = updated_seats
     return save_event(session, event)

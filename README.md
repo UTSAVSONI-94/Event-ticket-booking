@@ -93,7 +93,9 @@ cancelled bookings.
 `POST /api/events/{id}/add-seats` is admin-only. Send `{"seats": 50}` with a
 positive JSON integer. The server locks the event row, increments remaining
 inventory in one transaction, and returns the updated event. An increase
-beyond the PostgreSQL integer limit returns 409.
+that would put available seats plus confirmed tickets above the PostgreSQL
+integer limit returns 409. This leaves room to restore confirmed tickets when
+their bookings are cancelled.
 
 ## Search events
 
@@ -129,12 +131,22 @@ locks the event row before checking inventory and the start time. It uses
 the same lock as add-seats and commits the booking and inventory together.
 The stored total uses the ticket price at booking time.
 
-## Booking history
+## Booking history and cancellation
 
 `GET /api/bookings/me` requires a bearer token and returns the signed-in
 user's confirmed and cancelled bookings, newest first by booking time and
 then by ID. Each booking includes its historical total and an `event`
 object with the event's current name, code, venue, category, and start time.
+
+`POST /api/bookings/{id}/cancel` requires the original booker's bearer token
+and accepts no request body. Success returns the updated booking with status
+`cancelled`, preserving its total and booking time. The event is locked
+before the booking. Cancellation and seat restoration commit together.
+
+A missing booking returns 404. A different user, including an admin, receives
+403. An already cancelled booking or an event at or after its start time
+returns 409. If existing inventory data leaves too little integer capacity
+to restore the seats, cancellation returns 409 and keeps the booking confirmed.
 
 ## Tests and lint
 
@@ -156,7 +168,8 @@ ChatGPT contributed to the assessment requirements review and stage planning.
 Codex implemented the Stage 1 foundation, ran verification, and recorded the
 health endpoint's failing and passing steps in Git. Codex also implemented
 and tested the PostgreSQL models, migrations, isolated tests, authentication,
-protected event management, event search, and transactional ticket booking.
+protected event management, event search, ticket booking, booking history,
+and transactional cancellation.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.
