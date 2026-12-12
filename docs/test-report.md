@@ -54,7 +54,9 @@ changes. Alembic reached revision `0001 (head)` and reported no pending
 schema changes. The admin CLI accepted a password at its hidden prompts.
 FastAPI returned HTTP 200 for liveness and served the OpenAPI schema.
 Vite served the Evently entry page at the documented URL. The documented
-`npx playwright install chromium` command also completed.
+`npx playwright install chromium` command also completed. A second browser
+run with that downloaded Chromium passed the same six journeys and both
+restart checks without a browser executable override.
 
 `npm audit --omit=dev` reported zero production dependency advisories. The
 full `npm audit` reported one critical advisory on Vitest and one moderate

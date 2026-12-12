@@ -29,10 +29,14 @@ the scope and contents of each intended export before adding it to Git.
 Once the author has supplied the histories, completed the reflection and
 confirmed receipt timing, commit the final materials and check the working
 tree. For the public repository route, publish only after approval and
-submit its URL. For the bundle route, from the repository root:
+submit its URL. For the bundle route, start from the repository root and use a clean clone so
+the bundle contains the submission branch and its history. This keeps
+local Codex capture refs out of the bundle.
 
 ```sh
 git status --short
+git clone --no-local --single-branch --branch main . /path/outside/the/repository/evently-submission
+cd /path/outside/the/repository/evently-submission
 git bundle create "/path/outside/the/repository/Your Full Name.bundle" --all
 git bundle verify "/path/outside/the/repository/Your Full Name.bundle"
 ```
