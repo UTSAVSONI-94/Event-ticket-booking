@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta, timezone
 from decimal import Decimal
 from threading import Barrier
 from uuid import uuid4
@@ -589,3 +589,210 @@ def test_list_preserves_details_of_events_created_before_the_api(
     assert response.status_code == 200
     assert response.json()[0]["event_code"] == event.event_code
     assert response.json()[0]["name"] == event.name
+
+
+@pytest.fixture
+def search_day(db_session):
+    day = datetime.combine(datetime.now(UTC).date() + timedelta(days=10), time.min, UTC)
+    moment = timedelta(microseconds=1)
+    rows = [
+        ("EARLY", "Alpha Jazz Night", "Main Hall", "Music", day - moment, "19.94"),
+        ("START", "Alpha jazz matinee", "Main Hall", "Music", day, "19.95"),
+        (
+            "RIVER",
+            "Jazz gala",
+            "Riverside",
+            "Music",
+            day + timedelta(hours=11),
+            "19.96",
+        ),
+        (
+            "WORKSHOP",
+            "Jazz workshop",
+            "Main Hall",
+            "Music Workshop",
+            day + timedelta(hours=12),
+            "20.00",
+        ),
+        (
+            "SYMPHONY",
+            "Symphony",
+            "Main Hall",
+            "Music",
+            day + timedelta(hours=12),
+            "20.00",
+        ),
+        (
+            "END",
+            "Jazz finale",
+            "Main Hall",
+            "Music",
+            day + timedelta(days=1) - moment,
+            "20.00",
+        ),
+        (
+            "LATE",
+            "Jazz special",
+            "Main Hall",
+            "Music",
+            day + timedelta(days=1),
+            "20.01",
+        ),
+        (
+            "LITERAL",
+            "100%_Live",
+            "West%_Wing",
+            "Theatre",
+            day + timedelta(days=2),
+            "25.00",
+        ),
+        (
+            "PAST",
+            "Jazz archives",
+            "Main Hall",
+            "Music",
+            day - timedelta(days=30),
+            "20.00",
+        ),
+    ]
+    db_session.add_all(
+        Event(
+            event_code=code,
+            name=name,
+            venue=venue,
+            category=category,
+            event_datetime=moment,
+            ticket_price=Decimal(price),
+            seats_available=0 if code == "START" else 10,
+        )
+        for code, name, venue, category, moment, price in rows
+    )
+    db_session.commit()
+    return day
+
+
+def search_codes(event_client, event_auth, filters):
+    response = event_client.get(
+        "/api/events/search", params=filters, headers=event_auth["user"]
+    )
+    assert response.status_code == 200
+    return [event["event_code"] for event in response.json()]
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected"),
+    [
+        ({"name": "jAzZ"}, ["EARLY", "START", "RIVER", "WORKSHOP", "END", "LATE"]),
+        (
+            {"venue": "aIn hA"},
+            ["EARLY", "START", "WORKSHOP", "SYMPHONY", "END", "LATE"],
+        ),
+        ({"category": "mUsIc"}, ["EARLY", "START", "RIVER", "SYMPHONY", "END", "LATE"]),
+        ({"min_price": "20.00"}, ["WORKSHOP", "SYMPHONY", "END", "LATE", "LITERAL"]),
+        ({"max_price": "19.95"}, ["EARLY", "START"]),
+        ({"min_price": "20.00", "max_price": "20.00"}, ["WORKSHOP", "SYMPHONY", "END"]),
+        ({"min_price": "19.951", "max_price": "19.961"}, ["RIVER"]),
+        ({"name": "%_"}, ["LITERAL"]),
+        ({"venue": "%_"}, ["LITERAL"]),
+        ({"name": "no such event"}, []),
+        ({"name": "archives"}, []),
+        ({"name": "' OR '1'='1"}, []),
+    ],
+)
+def test_search_individual_filters(
+    event_client, event_auth, search_day, filters, expected
+):
+    assert search_codes(event_client, event_auth, filters) == expected
+
+
+def test_search_combines_all_filters_with_and(event_client, event_auth, search_day):
+    day = search_day.date().isoformat()
+    filters = {
+        "name": "jazz",
+        "venue": "hall",
+        "category": "music",
+        "start_date": day,
+        "end_date": day,
+        "min_price": "19.95",
+        "max_price": "20.00",
+    }
+    assert search_codes(event_client, event_auth, filters) == ["START", "END"]
+
+
+@pytest.mark.parametrize(
+    ("bounds", "expected"),
+    [
+        (
+            {"start_date"},
+            ["START", "RIVER", "WORKSHOP", "SYMPHONY", "END", "LATE", "LITERAL"],
+        ),
+        ({"end_date"}, ["EARLY", "START", "RIVER", "WORKSHOP", "SYMPHONY", "END"]),
+        ({"start_date", "end_date"}, ["START", "RIVER", "WORKSHOP", "SYMPHONY", "END"]),
+    ],
+)
+def test_search_date_only_includes_utc_day_boundaries(
+    event_client, event_auth, search_day, bounds, expected
+):
+    filters = dict.fromkeys(bounds, search_day.date().isoformat())
+    assert search_codes(event_client, event_auth, filters) == expected
+
+
+def test_search_timestamps_honor_offsets_and_include_exact_end(
+    event_client, event_auth, search_day
+):
+    plus_two = timezone(timedelta(hours=2))
+    filters = {
+        "start_date": search_day.astimezone(plus_two).isoformat(),
+        "end_date": (search_day + timedelta(hours=12)).astimezone(plus_two).isoformat(),
+    }
+    assert search_codes(event_client, event_auth, filters) == [
+        "START",
+        "RIVER",
+        "WORKSHOP",
+        "SYMPHONY",
+    ]
+
+
+def test_search_without_filters_matches_dashboard(event_client, event_auth, search_day):
+    headers = event_auth["user"]
+    dashboard = event_client.get("/api/events", headers=headers)
+    search = event_client.get("/api/events/search", headers=headers)
+
+    assert dashboard.status_code == search.status_code == 200
+    assert search.json() == dashboard.json()
+    assert search.json()[1]["seats_available"] == 0
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {"min_price": "-0.01"},
+        {"max_price": "-0.01"},
+        {"min_price": "many"},
+        {"max_price": "NaN"},
+        {"min_price": "Infinity"},
+        {"min_price": "20.01", "max_price": "20.00"},
+        {"start_date": "yesterday"},
+        {"end_date": "2030-02-30"},
+        {"start_date": "2030-01-01T12:00:00"},
+        {"end_date": "0001-01-01T00:00:00+01:00"},
+        {"start_date": "2030-02-02", "end_date": "2030-02-01"},
+        {
+            "start_date": "2030-01-01T10:00:00+01:00",
+            "end_date": "2030-01-01T10:00:00+02:00",
+        },
+    ],
+)
+def test_search_rejects_invalid_filters(event_client, event_auth, filters):
+    response = event_client.get(
+        "/api/events/search", params=filters, headers=event_auth["user"]
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"]
+
+
+@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer invalid-token"}])
+def test_search_requires_valid_authentication(event_client, headers):
+    response = event_client.get("/api/events/search", headers=headers)
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
