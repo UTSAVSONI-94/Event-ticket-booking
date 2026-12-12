@@ -1,0 +1,47 @@
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+
+from app.schemas.types import UTCDateTime
+
+MAX_SEATS = 2_147_483_647
+
+RequiredText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, pattern=r"^[^\x00]+$")
+]
+
+
+def parse_event_datetime(value: object) -> datetime:
+    if isinstance(value, str):
+        return datetime.fromisoformat(value)
+    if isinstance(value, datetime):
+        return value
+    raise ValueError("Use a date and time with a timezone offset.")
+
+
+EventDateTime = Annotated[UTCDateTime, BeforeValidator(parse_event_datetime)]
+
+
+class EventDetails(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_code: Annotated[RequiredText, Field(max_length=128)]
+    name: RequiredText
+    venue: RequiredText
+    category: RequiredText
+    event_datetime: EventDateTime
+    ticket_price: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+
+
+class EventCreate(EventDetails):
+    seats_available: Annotated[int, Field(strict=True, ge=0, le=MAX_SEATS)]
+
+
+class EventView(EventCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: UTCDateTime
+    updated_at: UTCDateTime
