@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated
 
@@ -15,13 +15,18 @@ RequiredText = Annotated[
 
 def parse_event_datetime(value: object) -> datetime:
     if isinstance(value, str):
-        return datetime.fromisoformat(value)
-    if isinstance(value, datetime):
-        return value
-    raise ValueError("Use a date and time with a timezone offset.")
+        value = datetime.fromisoformat(value)
+    if not isinstance(value, datetime) or value.utcoffset() is None:
+        raise ValueError("Use a date and time with a timezone offset.")
+    try:
+        return value.astimezone(UTC)
+    except OverflowError as error:
+        raise ValueError(
+            "The date and time is outside the supported UTC range."
+        ) from error
 
 
-EventDateTime = Annotated[UTCDateTime, BeforeValidator(parse_event_datetime)]
+EventDateTime = Annotated[datetime, BeforeValidator(parse_event_datetime)]
 
 
 class EventDetails(BaseModel):
@@ -39,10 +44,17 @@ class EventCreate(EventDetails):
     seats_available: Annotated[int, Field(strict=True, ge=0, le=MAX_SEATS)]
 
 
-class EventView(EventCreate):
+class EventView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    event_code: str
+    name: str
+    venue: str
+    category: str
+    event_datetime: UTCDateTime
+    ticket_price: Decimal
+    seats_available: int
     created_at: UTCDateTime
     updated_at: UTCDateTime
 

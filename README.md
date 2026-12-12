@@ -75,13 +75,14 @@ existing regular account retains its role.
 Use a bearer token on all event routes. Admins create events with
 `POST /api/events`. Supply `event_code`, `name`, `venue`, `category`,
 `event_datetime` with an explicit timezone offset, `ticket_price` with up
-to two decimal places, and a non-negative integer `seats_available`.
+to two decimal places, and a non-negative integer `seats_available`. Event
+codes can contain up to 128 characters.
 Prices are serialized as decimal strings. `GET /api/events` returns upcoming
 events in date and ID order, including sold-out events.
 
 `PUT /api/events/{id}` is an admin-only full replacement of the six detail
-fields. Supply all six fields each time, including the event code. The held
-code can be reused on the same event. Omit `seats_available` from PUT. The
+fields. Supply all six fields each time, including the event code. You can
+keep the event's existing code. Omit `seats_available` from PUT. The
 server rejects it with 422 and preserves remaining inventory and historical
 booking prices.
 
