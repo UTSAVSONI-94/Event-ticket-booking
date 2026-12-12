@@ -18,35 +18,6 @@ from app.models import Booking, Event, User
 
 
 @pytest.fixture
-def event_auth(db_session, monkeypatch):
-    monkeypatch.setenv("JWT_SECRET", "test-only-key-for-isolated-event-tests")
-    get_settings.cache_clear()
-    admin = User(
-        name="Admin", email="admin@example.com", password_hash="unused", role="admin"
-    )
-    user = User(name="User", email="user@example.com", password_hash="unused")
-    db_session.add_all([admin, user])
-    db_session.commit()
-    try:
-        yield {
-            "admin": {"Authorization": f"Bearer {issue_access_token(admin.id)}"},
-            "user": {"Authorization": f"Bearer {issue_access_token(user.id)}"},
-        }
-    finally:
-        get_settings.cache_clear()
-
-
-@pytest.fixture
-def event_client(db_session, event_auth):
-    app.dependency_overrides[get_session] = lambda: db_session
-    try:
-        with TestClient(app) as client:
-            yield client
-    finally:
-        app.dependency_overrides.pop(get_session)
-
-
-@pytest.fixture
 def event_payload():
     return {
         "event_code": "CONCERT-1",

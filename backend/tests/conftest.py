@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import Session
@@ -12,6 +13,10 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 
 from alembic import command
 from app.core.config import get_settings
+from app.core.security import issue_access_token
+from app.db.session import get_session
+from app.main import app
+from app.models import User
 
 
 def validate_test_url(development_url: str, test_url: str | None) -> URL:
@@ -77,3 +82,32 @@ def isolated_session(engine: Engine) -> Iterator[Session]:
 def db_session(test_engine: Engine) -> Iterator[Session]:
     with isolated_session(test_engine) as session:
         yield session
+
+
+@pytest.fixture
+def event_auth(db_session, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET", "test-only-key-for-isolated-event-tests")
+    get_settings.cache_clear()
+    admin = User(
+        name="Admin", email="admin@example.com", password_hash="unused", role="admin"
+    )
+    user = User(name="User", email="user@example.com", password_hash="unused")
+    db_session.add_all([admin, user])
+    db_session.commit()
+    try:
+        yield {
+            "admin": {"Authorization": f"Bearer {issue_access_token(admin.id)}"},
+            "user": {"Authorization": f"Bearer {issue_access_token(user.id)}"},
+        }
+    finally:
+        get_settings.cache_clear()
+
+
+@pytest.fixture
+def event_client(db_session, event_auth):
+    app.dependency_overrides[get_session] = lambda: db_session
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.pop(get_session)
