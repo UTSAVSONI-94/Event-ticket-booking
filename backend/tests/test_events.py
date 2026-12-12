@@ -747,6 +747,7 @@ def test_search_without_filters_matches_dashboard(event_client, event_auth, sear
         {"min_price": "20.01", "max_price": "20.00"},
         {"start_date": "yesterday"},
         {"end_date": "2030-02-30"},
+        {"start_date": "2030-W02-1"},
         {"start_date": "2030-01-01T12:00:00"},
         {"end_date": "0001-01-01T00:00:00+01:00"},
         {"start_date": "2030-02-02", "end_date": "2030-02-01"},
