@@ -1,7 +1,15 @@
+from sqlalchemy import Connection
+
 from alembic import context
 from app.core.config import get_settings
 from app.db.session import get_engine
-from app.models.base import Base
+from app.models import Base
+
+
+def migrate(connection: Connection) -> None:
+    context.configure(connection=connection, target_metadata=Base.metadata)
+    with context.begin_transaction():
+        context.run_migrations()
 
 
 def run_migrations() -> None:
@@ -15,11 +23,12 @@ def run_migrations() -> None:
             context.run_migrations()
         return
 
-    engine = get_engine()
-    with engine.connect() as connection:
-        context.configure(connection=connection, target_metadata=Base.metadata)
-        with context.begin_transaction():
-            context.run_migrations()
+    connection = context.config.attributes.get("connection")
+    if connection is not None:
+        migrate(connection)
+    else:
+        with get_engine().connect() as connection:
+            migrate(connection)
 
 
 run_migrations()

@@ -154,8 +154,8 @@ def test_database_guard_rejects_same_database_through_host_alias():
 
     with pytest.raises(ValueError):
         validate_test_url(
-            "postgresql+psycopg://tickets:placeholder@127.0.0.1:55433/tickets_test",
-            "postgresql+psycopg://tickets:placeholder@localhost:55433/tickets_test",
+            "postgresql+psycopg://tickets_test:placeholder@127.0.0.1:55433/tickets_test",
+            "postgresql+psycopg://tickets_test:placeholder@localhost:55433/tickets_test",
         )
 
 
