@@ -220,11 +220,13 @@ def test_concurrent_create_translates_database_unique_violation(
 ):
     client, headers, code = concurrent_events
     barrier = Barrier(2)
+    lookups = []
 
     def after_lookup(connection, cursor, statement, parameters, context, executemany):
         if "SELECT events.id FROM events WHERE events.event_code =" in " ".join(
             statement.split()
         ):
+            lookups.append(statement)
             barrier.wait(timeout=5)
 
     sqlalchemy_event.listen(test_engine, "after_cursor_execute", after_lookup)
@@ -243,6 +245,7 @@ def test_concurrent_create_translates_database_unique_violation(
     finally:
         sqlalchemy_event.remove(test_engine, "after_cursor_execute", after_lookup)
 
+    assert len(lookups) == 2
     assert sorted(response.status_code for response in responses) == [201, 409]
     assert next(
         response for response in responses if response.status_code == 409
@@ -441,3 +444,125 @@ def test_update_and_delete_require_admin(
         headers=event_auth.get(role),
     )
     assert response.status_code == expected
+
+
+def test_admin_adds_seats(event_client, event_auth, created_event, db_session):
+    event_id = created_event["id"]
+    response = event_client.post(
+        f"/api/events/{event_id}/add-seats",
+        json={"seats": 50},
+        headers=event_auth["admin"],
+    )
+    assert response.status_code == 200
+    assert response.json()["seats_available"] == created_event["seats_available"] + 50
+    assert (
+        db_session.get(Event, event_id).seats_available
+        == response.json()["seats_available"]
+    )
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {},
+        {"seats": 0},
+        {"seats": -1},
+        {"seats": 1.5},
+        {"seats": "5"},
+        {"seats": True},
+        {"seats": 2_147_483_648},
+    ],
+)
+def test_add_seats_rejects_invalid_amounts(
+    event_client, event_auth, created_event, db_session, invalid
+):
+    event_id = created_event["id"]
+    response = event_client.post(
+        f"/api/events/{event_id}/add-seats", json=invalid, headers=event_auth["admin"]
+    )
+    assert response.status_code == 422
+    assert (
+        db_session.get(Event, event_id).seats_available
+        == created_event["seats_available"]
+    )
+
+
+def test_add_seats_does_not_overflow_inventory(
+    event_client, event_auth, created_event, db_session
+):
+    event_id = created_event["id"]
+    response = event_client.post(
+        f"/api/events/{event_id}/add-seats",
+        json={"seats": 2_147_483_647},
+        headers=event_auth["admin"],
+    )
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "Adding seats would exceed the inventory limit."
+    }
+    assert (
+        db_session.get(Event, event_id).seats_available
+        == created_event["seats_available"]
+    )
+
+
+def test_add_seats_reports_missing_event(event_client, event_auth):
+    response = event_client.post(
+        "/api/events/2147483647/add-seats",
+        json={"seats": 5},
+        headers=event_auth["admin"],
+    )
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Event not found."}
+
+
+@pytest.mark.parametrize(("role", "expected"), [(None, 401), ("user", 403)])
+def test_add_seats_requires_admin(
+    event_client, event_auth, created_event, role, expected
+):
+    response = event_client.post(
+        f"/api/events/{created_event['id']}/add-seats",
+        json={"seats": 5},
+        headers=event_auth.get(role),
+    )
+    assert response.status_code == expected
+
+
+def test_concurrent_seat_additions_lock_the_event_row(
+    concurrent_events, event_payload, test_engine
+):
+    client, headers, code = concurrent_events
+    created = client.post(
+        "/api/events", json=event_payload | {"event_code": code}, headers=headers
+    )
+    assert created.status_code == 201
+    event_id = created.json()["id"]
+    barrier = Barrier(2)
+    lock_queries = []
+
+    def before_row_lock(
+        connection, cursor, statement, parameters, context, executemany
+    ):
+        if "FROM events" in statement and "FOR UPDATE" in statement:
+            lock_queries.append(statement)
+            barrier.wait(timeout=5)
+
+    def add(seats):
+        return client.post(
+            f"/api/events/{event_id}/add-seats", json={"seats": seats}, headers=headers
+        )
+
+    sqlalchemy_event.listen(test_engine, "before_cursor_execute", before_row_lock)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            requests = [executor.submit(add, seats) for seats in (5, 7)]
+            responses = [request.result(timeout=10) for request in requests]
+    finally:
+        sqlalchemy_event.remove(test_engine, "before_cursor_execute", before_row_lock)
+
+    assert [response.status_code for response in responses] == [200, 200]
+    assert len(lock_queries) == 2
+    totals = sorted(response.json()["seats_available"] for response in responses)
+    assert totals in ([17, 24], [19, 24])
+    with Session(test_engine) as session:
+        assert session.get(Event, event_id).seats_available == 24
