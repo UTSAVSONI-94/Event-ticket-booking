@@ -202,6 +202,7 @@ test('cancels once, preserves history and price, then reloads restored seats on 
   await act(async () => finish())
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('Booking #48 cancelled.')
+  expect(screen.getByRole('status')).toHaveFocus()
   const updated = within(screen.getByRole('article', { name: 'Harbour Jazz' }))
   expect(updated.getByText('Cancelled')).toBeVisible()
   expect(updated.getByText('39.90')).toBeVisible()
