@@ -70,6 +70,31 @@ Enter and confirm the password at the hidden terminal prompts. The CLI uses
 the configured `DATABASE_URL` and rejects an email already registered. An
 existing regular account retains its role.
 
+## Evently frontend
+
+Evently uses Node.js 20.19+ or 22.12+ and npm. From the repository root:
+
+```sh
+cd frontend
+npm ci
+cp -n .env.example .env
+npm run dev
+```
+
+Open `http://localhost:5173`. `VITE_API_BASE_URL` configures the shared Axios
+client. The default local API is `http://127.0.0.1:8000`. The staged screens
+show the shared layout and controls. Account submission, live event data,
+bookings, and admin actions will be connected in later stages.
+
+Run the frontend checks from `frontend/`:
+
+```sh
+npm test
+npm run lint
+npm run format:check
+npm run build
+```
+
 ## Frontend API contract
 
 See [the API contract](docs/api-contract.md) for the request and response
@@ -177,7 +202,8 @@ Codex implemented the Stage 1 foundation, ran verification, and recorded the
 health endpoint's failing and passing steps in Git. Codex also implemented
 and tested the PostgreSQL models, migrations, isolated tests, authentication,
 protected event management, event search, ticket booking, booking history,
-transactional cancellation, and backend contract verification.
+transactional cancellation, backend contract verification, and the Evently
+frontend foundation. ImageGen provided the discovery page's concert photograph.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.
