@@ -308,6 +308,19 @@ test('desktop, tablet and mobile stay within the viewport, with keyboard and ret
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(width)
+    if (width >= 768) {
+      const photoGap = await page
+        .getByRole('img', { name: 'Audience at an open-air concert at dusk' })
+        .evaluate((photo) =>
+          Math.abs(
+            photo.closest('.hero')!.clientHeight -
+              photo.getBoundingClientRect().height,
+          ),
+        )
+      expect
+        .soft(photoGap, `Hero photograph should fill its column at ${width}px`)
+        .toBeLessThanOrEqual(1)
+    }
     await page.screenshot({
       path: testInfo.outputPath(`discover-${width}.png`),
       fullPage: true,
@@ -323,6 +336,23 @@ test('desktop, tablet and mobile stay within the viewport, with keyboard and ret
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(width)
+    if (width >= 1024) {
+      const categoryLines = await page
+        .getByRole('row', { name: /Design Assembly/ })
+        .getByRole('cell', { name: 'Conference', exact: true })
+        .evaluate((cell) => {
+          const range = document.createRange()
+          range.selectNodeContents(cell)
+          return [...range.getClientRects()].filter((rect) => rect.width > 0)
+            .length
+        })
+      expect
+        .soft(
+          categoryLines,
+          'A standard category should fit the desktop table column',
+        )
+        .toBe(1)
+    }
     await page.screenshot({
       path: testInfo.outputPath(`admin-${width}.png`),
       fullPage: true,
