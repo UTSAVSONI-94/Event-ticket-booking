@@ -2,7 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
-from app.api.dependencies import AdminUser, CurrentUser, DatabaseSession
+from app.api.dependencies import AdminUser, CurrentUser, DatabaseSession, ResourceID
+from app.api.errors import error_responses
 from app.schemas.bookings import BookingCreate, BookingView
 from app.schemas.events import (
     AddSeats,
@@ -16,7 +17,11 @@ from app.services import bookings, events
 router = APIRouter(prefix="/api/events", tags=["events"])
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    responses=error_responses(401, 403, 409, 422),
+)
 def create_event(
     payload: EventCreate, session: DatabaseSession, admin: AdminUser
 ) -> EventView:
@@ -28,12 +33,12 @@ def create_event(
         ) from error
 
 
-@router.get("")
+@router.get("", responses=error_responses(401))
 def list_events(session: DatabaseSession, user: CurrentUser) -> list[EventView]:
     return events.list_upcoming_events(session)
 
 
-@router.get("/search")
+@router.get("/search", responses=error_responses(401, 422))
 def search_events(
     filters: Annotated[EventSearch, Query()],
     session: DatabaseSession,
@@ -42,9 +47,12 @@ def search_events(
     return events.list_upcoming_events(session, filters)
 
 
-@router.put("/{event_id}")
+@router.put("/{id}", responses=error_responses(401, 403, 404, 409, 422))
 def update_event(
-    event_id: int, payload: EventDetails, session: DatabaseSession, admin: AdminUser
+    event_id: ResourceID,
+    payload: EventDetails,
+    session: DatabaseSession,
+    admin: AdminUser,
 ) -> EventView:
     try:
         return events.update_event(session, event_id, payload)
@@ -56,8 +64,14 @@ def update_event(
         ) from error
 
 
-@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_event(event_id: int, session: DatabaseSession, admin: AdminUser) -> Response:
+@router.delete(
+    "/{id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(401, 403, 404, 409, 422),
+)
+def delete_event(
+    event_id: ResourceID, session: DatabaseSession, admin: AdminUser
+) -> Response:
     try:
         events.delete_event(session, event_id)
     except events.EventNotFoundError as error:
@@ -69,9 +83,9 @@ def delete_event(event_id: int, session: DatabaseSession, admin: AdminUser) -> R
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/{event_id}/add-seats")
+@router.post("/{id}/add-seats", responses=error_responses(401, 403, 404, 409, 422))
 def add_seats(
-    event_id: int, payload: AddSeats, session: DatabaseSession, admin: AdminUser
+    event_id: ResourceID, payload: AddSeats, session: DatabaseSession, admin: AdminUser
 ) -> EventView:
     try:
         return events.add_seats(session, event_id, payload.seats)
@@ -83,9 +97,16 @@ def add_seats(
         ) from error
 
 
-@router.post("/{event_id}/book", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{id}/book",
+    status_code=status.HTTP_201_CREATED,
+    responses=error_responses(401, 404, 409, 422),
+)
 def book_event(
-    event_id: int, payload: BookingCreate, session: DatabaseSession, user: CurrentUser
+    event_id: ResourceID,
+    payload: BookingCreate,
+    session: DatabaseSession,
+    user: CurrentUser,
 ) -> BookingView:
     try:
         return bookings.book_tickets(session, event_id, user.id, payload.tickets)

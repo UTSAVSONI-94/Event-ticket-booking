@@ -1,22 +1,23 @@
 from fastapi import APIRouter, HTTPException
 
-from app.api.dependencies import CurrentUser, DatabaseSession
+from app.api.dependencies import CurrentUser, DatabaseSession, ResourceID
+from app.api.errors import error_responses
 from app.schemas.bookings import BookingHistoryView
 from app.services import bookings, events
 
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
 
 
-@router.get("/me")
+@router.get("/me", responses=error_responses(401))
 def my_bookings(
     session: DatabaseSession, user: CurrentUser
 ) -> list[BookingHistoryView]:
     return bookings.list_user_bookings(session, user.id)
 
 
-@router.post("/{booking_id}/cancel")
+@router.post("/{id}/cancel", responses=error_responses(401, 403, 404, 409, 422))
 def cancel_booking(
-    booking_id: int, session: DatabaseSession, user: CurrentUser
+    booking_id: ResourceID, session: DatabaseSession, user: CurrentUser
 ) -> BookingHistoryView:
     try:
         return bookings.cancel_booking(session, booking_id, user.id)

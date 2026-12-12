@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Path
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import InvalidTokenError
 from sqlalchemy.orm import Session
@@ -9,6 +9,7 @@ from app.core.security import access_token_user_id
 from app.db.session import get_session
 from app.models import User
 
+ResourceID = Annotated[int, Path(alias="id")]
 DatabaseSession = Annotated[Session, Depends(get_session)]
 BearerCredentials = Annotated[
     HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))

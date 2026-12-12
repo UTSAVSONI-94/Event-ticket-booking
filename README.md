@@ -70,6 +70,14 @@ Enter and confirm the password at the hidden terminal prompts. The CLI uses
 the configured `DATABASE_URL` and rejects an email already registered. An
 existing regular account retains its role.
 
+## Frontend API contract
+
+See [the API contract](docs/api-contract.md) for the request and response
+fields, authorization, and error formats. The API serves its generated schema
+at `/openapi.json`. Set `CORS_ALLOWED_ORIGINS` in the root `.env` to a JSON array
+of frontend origins. If unset or empty, browsers may use the API from the
+same origin only.
+
 ## Event management
 
 Use a bearer token on all event routes. Admins create events with
@@ -153,7 +161,7 @@ to restore the seats, cancellation returns 409 and keeps the booking confirmed.
 From `backend/`:
 
 ```sh
-uv run --locked pytest --cov=app --cov-report=term-missing
+uv run --locked pytest --cov=app --cov-branch --cov-report=term-missing
 uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
@@ -169,7 +177,7 @@ Codex implemented the Stage 1 foundation, ran verification, and recorded the
 health endpoint's failing and passing steps in Git. Codex also implemented
 and tested the PostgreSQL models, migrations, isolated tests, authentication,
 protected event management, event search, ticket booking, booking history,
-and transactional cancellation.
+transactional cancellation, and backend contract verification.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.

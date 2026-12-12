@@ -24,7 +24,12 @@ RequiredText = Annotated[
 
 def parse_event_datetime(value: object) -> datetime:
     if isinstance(value, str):
-        value = datetime.fromisoformat(value)
+        try:
+            value = datetime.fromisoformat(value)
+        except ValueError as error:
+            raise ValueError(
+                "Use an ISO date and time with a timezone offset."
+            ) from error
     if not isinstance(value, datetime) or value.utcoffset() is None:
         raise ValueError("Use a date and time with a timezone offset.")
     try:
@@ -103,7 +108,10 @@ class EventSearch(BaseModel):
         if value is None:
             return None
         if isinstance(value, str) and len(value) == 10:
-            day = date.fromisoformat(value)
+            try:
+                day = date.fromisoformat(value)
+            except ValueError as error:
+                raise ValueError("Use YYYY-MM-DD for a date-only bound.") from error
             if day.isoformat() != value:
                 raise ValueError("Use YYYY-MM-DD for a date-only bound.")
             boundary = time.min if info.field_name == "start_date" else time.max
