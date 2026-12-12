@@ -94,7 +94,14 @@ availability after success or a conflict. My bookings shows the authenticated
 user's full history and the total stored when each booking was made. An
 upcoming confirmed booking can be cancelled after confirmation. Cancelled
 bookings remain in history, and discovery fetches current seat availability
-when revisited. Admin actions are planned for a later stage.
+when revisited.
+
+Admins can create, edit, delete, and add seats from Manage events. Date and
+time inputs use the browser's local timezone and submit a UTC timestamp.
+An ambiguous local time when clocks move back uses the earlier occurrence.
+Submitting an unchanged event start preserves the original timestamp.
+Inventory increases go through Add seats, and events with booking history
+cannot be deleted.
 
 Evently stores only the access token in tab-scoped `sessionStorage`. This
 keeps the session through a reload while limiting persistence. JavaScript
@@ -221,7 +228,7 @@ health endpoint's failing and passing steps in Git. Codex also implemented
 and tested the PostgreSQL models, migrations, isolated tests, authentication,
 protected event management, event search, ticket booking, booking history,
 transactional cancellation, backend contract verification, and the Evently
-frontend foundation, authentication, event discovery, booking, and cancellation. ImageGen provided the discovery page's concert photograph.
+frontend foundation, authentication, event discovery, booking, cancellation, and admin event management. ImageGen provided the discovery page's concert photograph.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.
