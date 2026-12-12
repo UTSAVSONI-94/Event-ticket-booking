@@ -2,32 +2,15 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from threading import Barrier
-from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import DateTime, delete, func, literal, select, text
+from sqlalchemy import DateTime, func, literal, select, text
 from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
-from app.core.security import issue_access_token
-from app.db.session import get_session
-from app.main import app
 from app.models import Booking, Event, User
-
-
-def make_event(code="BOOK-1"):
-    return Event(
-        event_code=code,
-        name="Concert",
-        venue="City Hall",
-        category="Music",
-        event_datetime=datetime.now(UTC) + timedelta(days=2),
-        ticket_price=Decimal("19.95"),
-        seats_available=5,
-    )
+from tests.conftest import make_event
 
 
 @pytest.fixture
@@ -267,45 +250,6 @@ def test_booking_insert_failure_rolls_back_inventory(
         )
 
     assert_no_booking(db_session, event_id, 5)
-
-
-@pytest.fixture
-def concurrent_bookings(test_engine, monkeypatch):
-    monkeypatch.setenv("JWT_SECRET", "test-only-key-for-concurrent-booking")
-    get_settings.cache_clear()
-    prefix = uuid4().hex
-    with Session(test_engine) as session:
-        users = [
-            User(
-                name="Booker", email=f"{prefix}-{i}@example.com", password_hash="unused"
-            )
-            for i in range(2)
-        ]
-        event = make_event(prefix)
-        session.add_all([*users, event])
-        session.commit()
-        user_ids = [user.id for user in users]
-        event_id = event.id
-
-    def request_session():
-        with Session(test_engine) as session:
-            yield session
-
-    app.dependency_overrides[get_session] = request_session
-    try:
-        headers = [
-            {"Authorization": f"Bearer {issue_access_token(user_id)}"}
-            for user_id in user_ids
-        ]
-        with TestClient(app) as client:
-            yield client, headers, user_ids, event_id
-    finally:
-        app.dependency_overrides.pop(get_session)
-        get_settings.cache_clear()
-        with test_engine.begin() as connection:
-            connection.execute(delete(Booking).where(Booking.event_id == event_id))
-            connection.execute(delete(Event).where(Event.id == event_id))
-            connection.execute(delete(User).where(User.id.in_(user_ids)))
 
 
 @pytest.mark.parametrize("tickets", [2, 3])
