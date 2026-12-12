@@ -47,7 +47,7 @@
   }
 
   .nav-account {
-    @apply justify-self-end;
+    @apply col-start-3 justify-self-end;
   }
 
   .nav-link {

@@ -82,9 +82,17 @@ npm run dev
 ```
 
 Open `http://localhost:5173`. `VITE_API_BASE_URL` configures the shared Axios
-client. The default local API is `http://127.0.0.1:8000`. The staged screens
-show the shared layout and controls. Account submission, live event data,
-bookings, and admin actions will be connected in later stages.
+client. The default local API is `http://127.0.0.1:8000`. Start the backend
+and PostgreSQL before registering or signing in. Live event data, booking
+actions, and admin controls are planned for later stages.
+
+Evently stores only the access token in tab-scoped `sessionStorage`. This
+keeps the session through a reload while limiting persistence. JavaScript
+running on the origin can read the token, so an XSS vulnerability could
+expose it. User profile and role are kept in memory and reloaded from
+`GET /api/auth/me` after a refresh. The backend is authoritative for roles
+and permissions. Sign-out removes the local token. An issued token is valid
+until it expires on the server.
 
 Run the frontend checks from `frontend/`:
 
@@ -203,7 +211,7 @@ health endpoint's failing and passing steps in Git. Codex also implemented
 and tested the PostgreSQL models, migrations, isolated tests, authentication,
 protected event management, event search, ticket booking, booking history,
 transactional cancellation, backend contract verification, and the Evently
-frontend foundation. ImageGen provided the discovery page's concert photograph.
+frontend foundation and authentication. ImageGen provided the discovery page's concert photograph.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.

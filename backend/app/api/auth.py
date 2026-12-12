@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.dependencies import DatabaseSession, unauthorized
+from app.api.dependencies import CurrentUser, DatabaseSession, unauthorized
 from app.api.errors import error_responses
 from app.core.security import issue_access_token
 from app.schemas.auth import AccessToken, Login, PublicUser, Registration
@@ -33,3 +33,8 @@ def login(credentials: Login, session: DatabaseSession) -> AccessToken:
     return AccessToken(
         access_token=issue_access_token(user.id), user=PublicUser.model_validate(user)
     )
+
+
+@router.get("/me", response_model=PublicUser, responses=error_responses(401))
+def current_profile(user: CurrentUser) -> PublicUser:
+    return PublicUser.model_validate(user)

@@ -4,7 +4,9 @@ Local base URL is `http://127.0.0.1:8000`. Interactive documentation is at
 `/docs` and the generated OpenAPI schema is at `/openapi.json`.
 Send JSON for operations with a request body. All event and booking endpoints
 require `Authorization: Bearer <access_token>`. Login returns an HS256 JWT
-valid for 30 minutes. Admin checks use the role stored in PostgreSQL.
+valid for 30 minutes. `GET /api/auth/me` requires the same bearer header and
+returns the current profile for session restoration. Admin checks use the role
+stored in PostgreSQL.
 
 For browser integration, set `CORS_ALLOWED_ORIGINS` to a JSON array of explicit
 HTTP or HTTPS origins, such as `["http://localhost:5173"]`. The default empty
@@ -17,6 +19,7 @@ the Authorization and Content-Type headers.
 |---|---|---|---|---|
 | `POST /api/auth/register` | Public | `name`, `email`, `password` | 201 User | 409 email already registered |
 | `POST /api/auth/login` | Public | `email`, `password` | 200 Token | 401 invalid credentials |
+| `GET /api/auth/me` | Signed in | None | 200 User | 401 missing or invalid token |
 | `POST /api/events` | Admin | Event detail fields and `seats_available` | 201 Event | 409 duplicate event code |
 | `GET /api/events` | Signed in | None | 200 Event array | |
 | `GET /api/events/search` | Signed in | Optional query filters below | 200 Event array | |
