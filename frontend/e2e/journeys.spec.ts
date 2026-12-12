@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import {
   admin,
   api,
@@ -11,10 +11,20 @@ import {
   signIn,
 } from './support'
 
+async function capture(page: Page, testInfo: TestInfo, name: string) {
+  await page.screenshot({
+    path: testInfo.outputPath(name + '.png'),
+    fullPage: true,
+    animations: 'disabled',
+  })
+}
+
 test('a new user registers, signs in, restores the session and signs out', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto('/register')
+  await expect(page.getByLabel('Email address')).toBeVisible()
+  await capture(page, testInfo, 'registration')
   await page.getByLabel('Name', { exact: true }).fill('Journey User')
   await page.getByLabel('Email address').fill('journey-user@example.com')
   await page.getByLabel('Password', { exact: true }).fill(password)
@@ -39,11 +49,12 @@ test('a new user registers, signs in, restores the session and signs out', async
 
 test('an admin manages events and the API rejects duplicate codes and deletion with bookings', async ({
   page,
-}) => {
+}, testInfo) => {
   await signIn(page, admin)
   await page.getByRole('link', { name: 'Admin', exact: true }).click()
   const table = page.getByRole('table', { name: 'Upcoming events' })
   await expect(table.getByRole('row', { name: /Harbour Jazz/ })).toBeVisible()
+  await capture(page, testInfo, 'admin')
   await page.getByRole('button', { name: 'Create event' }).click()
   let dialog = page.getByRole('dialog', { name: 'Create event' })
   await fillEvent(dialog, 'KEEP-14', 'Persistence Showcase')
@@ -107,12 +118,13 @@ test('an admin manages events and the API rejects duplicate codes and deletion w
 
 test('discovery submits name, location, category, date and price filters to the API', async ({
   page,
-}) => {
+}, testInfo) => {
   await signIn(page, booker)
   const jazz = page.getByRole('article', { name: 'Harbour Jazz' })
   const design = page.getByRole('article', { name: 'Design Assembly' })
   await expect(jazz).toBeVisible()
   await expect(design).toBeVisible()
+  await capture(page, testInfo, 'discovery')
   await expect(
     page.getByRole('article', { name: 'Past Showcase' }),
   ).toHaveCount(0)
@@ -145,6 +157,7 @@ test('discovery submits name, location, category, date and price filters to the 
   })
   await expect(page.getByRole('article')).toHaveCount(1)
   await expect(jazz).toBeVisible()
+  await capture(page, testInfo, 'search')
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(design).toBeVisible()
   await expect(page.getByLabel('Venue')).toBeEmpty()
@@ -153,7 +166,7 @@ test('discovery submits name, location, category, date and price filters to the 
 test('booking and cancellation update PostgreSQL inventory and preserve the booking', async ({
   page,
   request,
-}) => {
+}, testInfo) => {
   await signIn(page, booker)
   const jazz = page.getByRole('article', { name: 'Harbour Jazz' })
   await expect(jazz.getByText('5 seats available')).toBeVisible()
@@ -175,6 +188,7 @@ test('booking and cancellation update PostgreSQL inventory and preserve the book
   ).toBeDisabled()
   await quantity.fill('2')
   await expect(dialog.getByText('39.90', { exact: true })).toBeVisible()
+  await capture(page, testInfo, 'booking-dialog')
   await dialog.getByRole('button', { name: 'Confirm booking' }).click()
   await expect(page.getByText(/Booking confirmed.*39\.90/)).toBeVisible()
   await expect(jazz.getByText('3 seats available')).toBeVisible()
@@ -183,6 +197,7 @@ test('booking and cancellation update PostgreSQL inventory and preserve the book
   const booking = page.getByRole('article', { name: 'Harbour Jazz' })
   await expect(booking.getByText('Confirmed', { exact: true })).toBeVisible()
   await expect(booking.getByText('39.90', { exact: true })).toBeVisible()
+  await capture(page, testInfo, 'my-bookings')
   const reference = await booking.getByText(/Booking #/).innerText()
   const bookingId = reference.match(/\d+$/)?.[0]
   expect(bookingId).toBeTruthy()
@@ -193,6 +208,7 @@ test('booking and cancellation update PostgreSQL inventory and preserve the book
   await dialog.getByRole('button', { name: 'Confirm cancellation' }).click()
   await expect(booking.getByText('Cancelled', { exact: true })).toBeVisible()
   await expect(page.getByRole('status')).toBeFocused()
+  await capture(page, testInfo, 'cancelled-booking')
   await expect(booking.getByText('39.90', { exact: true })).toBeVisible()
   await expect(
     booking.getByRole('button', { name: 'Cancel booking for Harbour Jazz' }),

@@ -1,244 +1,294 @@
-# Event Ticket Booking System
+# Evently | Event Ticket Booking System
 
-Incubyte TDD Kata. The project provides a FastAPI liveness endpoint,
-authentication, separate local PostgreSQL services, and a migrated user, event,
-and booking schema.
+Evently is a full-stack event catalogue and ticket reservation app built for the
+Incubyte TDD Kata. Users register, sign in, find upcoming events, reserve tickets
+and manage their bookings. Administrators manage event details and inventory.
+PostgreSQL persists users, events and booking history.
 
-## Prerequisites
+## Features
 
-Python 3.12, uv, and Docker with the Compose plugin.
+- JWT sign-in, Argon2 password hashing, and server-side user and admin authorization.
+- Upcoming-event dashboard with sold-out events visible. Search by name, venue,
+  category, date range and price range.
+- Ticket booking with server-validated availability and a price fixed at booking time.
+- Personal booking history and owner-only cancellation before the event starts.
+- Admin forms to create, edit and delete events, and to add seats.
+- Responsive layouts with keyboard-accessible controls and dialogs.
+
+## Technology and architecture
+
+| Layer | Stack |
+|---|---|
+| Frontend | React, TypeScript, React Router, Axios, HTML5, CSS3, Tailwind CSS, Vite |
+| API | Python 3.12, FastAPI, Uvicorn, Pydantic v2 and Pydantic Settings |
+| Persistence | PostgreSQL 18, synchronous SQLAlchemy 2, Psycopg 3, Alembic |
+| Authentication | PyJWT and Argon2 |
+| Testing and tooling | Pytest, HTTPX, coverage.py, Vitest, React Testing Library, Playwright, Ruff, ESLint, Prettier, Docker Compose |
+
+The React pages call FastAPI through a shared Axios client. FastAPI routers and
+dependencies validate input and resolve permissions. Service functions own
+business rules and write transactions, with a synchronous database session
+scoped to each request. Alembic manages the schema independently of app startup.
+
+| Path | Responsibility |
+|---|---|
+| [backend/app](backend/app/) | API routers, settings, auth, schemas, services, database sessions and ORM models |
+| [backend/alembic](backend/alembic/) | Versioned database migrations |
+| [backend/tests](backend/tests/) | API and PostgreSQL integration tests |
+| [frontend/src](frontend/src/) | Pages, reusable components, routing, auth, client and component tests |
+| [frontend/e2e](frontend/e2e/) | Browser journeys and restart checks against the actual stack |
+
+### Database schema
+
+| Table | Key fields and constraints |
+|---|---|
+| `users` | Integer ID, name, unique normalized email, Argon2 password hash, role (`user` or `admin`), creation timestamp |
+| `events` | Integer ID, unique event code, name, venue, category, start timestamp, ticket price (`NUMERIC(12,2)`), non-negative remaining seats, creation and update timestamps |
+| `bookings` | Integer ID, indexed foreign keys to user and event, positive ticket count, historical total (`NUMERIC(22,2)`), booking timestamp, status (`confirmed` or `cancelled`) |
+
+A user can have many bookings, and an event can have many bookings. The booking
+foreign keys preserve referential integrity and prevent deleting records that
+have booking history. Monetary values use Python `Decimal` and travel through
+the API as decimal strings. The application stores and compares timestamps
+in UTC and displays event times in the viewer's timezone.
 
 ## Run locally
 
-From the repository root:
+Install Git, Python 3.12, uv, Docker with the Compose plugin, and npm with
+Node.js 20.19.x or 22.12+. Start Docker. Clone the supplied repository URL or
+the supplied Git bundle. In these commands, set `repository_source` to the URL
+or path the submission provides.
 
 ```sh
-cp -n .env.example .env
+repository_source='REPLACE_WITH_REPOSITORY_URL_OR_BUNDLE_PATH'
+git clone "$repository_source" evently
+cd evently
+
+cp .env.example .env
+python3.12 -c 'import secrets; print("\nJWT_SECRET=" + secrets.token_urlsafe(48))' >> .env
+cp frontend/.env.example frontend/.env
+
 docker compose up -d --wait
+docker compose ps
+```
+
+Run the copy and secret generation commands once on a fresh checkout. Both
+database services use persistent volumes and loopback-only ports. Development
+uses `tickets` on port 55432. Tests use `tickets_test` on port 55433. If a port
+is occupied, update the port and matching database URL in the root `.env`.
+
+### Environment variables
+
+| File | Variable | Local configuration |
+|---|---|---|
+| Root `.env` | `POSTGRES_PASSWORD`, `TEST_POSTGRES_PASSWORD` | The example contains disposable credentials for the two local databases. Keep each value in sync with its URL. |
+| Root `.env` | `POSTGRES_PORT`, `TEST_POSTGRES_PORT` | Host ports for the development and test PostgreSQL services. |
+| Root `.env` | `DATABASE_URL`, `TEST_DATABASE_URL` | SQLAlchemy `postgresql+psycopg://` URLs. Use the dedicated `tickets_test` database and role for tests. |
+| Root `.env` | `JWT_SECRET` | Random signing key of at least 32 bytes. Generate it with the setup command. |
+| Root `.env` | `CORS_ALLOWED_ORIGINS` | JSON array of exact origins. The example allows the Vite frontend on port 5173 via localhost and 127.0.0.1. An empty array disables cross-origin access. |
+| Frontend `.env` | `VITE_API_BASE_URL` | API origin. The local example uses `http://127.0.0.1:8000`. Values in `VITE_*` are public to the browser. |
+
+Backend process environment variables override the root file. Both real
+`.env` files are ignored by Git.
+
+### Migrate and start FastAPI
+
+From the repository root, in the first terminal:
+
+```sh
 cd backend
 uv sync --locked --python 3.12
-uv run alembic upgrade head
-uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+uv run --locked alembic upgrade head
+uv run --locked alembic current
+uv run --locked alembic check
+uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-In another terminal, run `curl --fail --silent --show-error http://127.0.0.1:8000/health`.
-Expect HTTP 200 and `{"status":"ok"}`. This checks application liveness independently
-of PostgreSQL.
-
-Development PostgreSQL listens on localhost port 55432, and test PostgreSQL
-listens on localhost port 55433. Each has its own database, credentials, and volume. If a host port is in use,
-change `POSTGRES_PORT` or `TEST_POSTGRES_PORT` and the corresponding URL in
-`.env`.
-The backend reads `DATABASE_URL` and `TEST_DATABASE_URL` from the root `.env`,
-with process environment variables taking precedence. The health test needs
-neither database. Database tests require the dedicated local `tickets_test`
-database and role. They migrate a uniquely named schema per test run, isolate
-each test in a rollback transaction, and drop only the schema they created.
-The example values are disposable local defaults. Keep real credentials in
-the environment or ignored `.env` files.
-
-From the repository root, inspect both databases with `docker compose ps`.
-To stop the services while keeping their data, run `docker compose stop`.
-
-## Authentication
-
-Set a randomly generated `JWT_SECRET` of at least 32 bytes in the process
-environment or the ignored root `.env`. For a new local setup, run this once
-from the repository root to append a key without printing it:
+From another terminal:
 
 ```sh
-python3.12 -c 'import secrets; print("\nJWT_SECRET=" + secrets.token_urlsafe(48))' >> .env
+curl --fail --silent --show-error http://127.0.0.1:8000/health
 ```
 
-- `POST /api/auth/register` accepts JSON with `name`, `email`, and `password`.
-  Passwords must contain 12–128 characters. Successful registration returns
-  HTTP 201 and a regular-user profile.
-- `POST /api/auth/login` accepts JSON with `email` and `password`. It returns
-  an access token, `token_type: "bearer"`, and the user profile. Access tokens
-  expire in 30 minutes. Send them as `Authorization: Bearer <access_token>`.
-- Authorization dependencies load the current role from PostgreSQL. Missing
-  or invalid authentication returns 401, and a non-admin receives 403 on
-  admin-only routes.
+The health endpoint returns `{"status":"ok"}` and checks API liveness. Swagger
+UI and the generated OpenAPI schema are served at `/docs` and `/openapi.json`
+on the API origin.
 
-To create an administrator after applying migrations, run from `backend/`:
+### Create an admin
+
+From the repository root, after migrating the development database:
 
 ```sh
-uv run python -m app.cli.create_admin --name "Local Admin" --email admin@example.com
+cd backend
+uv run --locked python -m app.cli.create_admin --name "Local Admin" --email admin@example.com
 ```
 
-Enter and confirm the password at the hidden terminal prompts. The CLI uses
-the configured `DATABASE_URL` and rejects an email already registered. An
-existing regular account retains its role.
+Enter and confirm a 12–128 character password at the hidden prompts. Sign in
+using that email and password. Public registration always creates a regular
+user. If the email already belongs to a user, choose a different email for
+the admin.
 
-## Evently frontend
+### Start the frontend
 
-Evently uses Node.js 20.19+ or 22.12+ and npm. From the repository root:
+From the repository root, in a separate terminal:
 
 ```sh
 cd frontend
 npm ci
-cp -n .env.example .env
-npm run dev
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open `http://localhost:5173`. `VITE_API_BASE_URL` configures the shared Axios
-client. The default local API is `http://127.0.0.1:8000`. Start the backend
-and PostgreSQL before registering or signing in. After sign-in, the dashboard
-loads upcoming events from FastAPI. Apply Filters searches the full server
-catalogue, and Clear Filters reloads upcoming events. Date-only filters use
-UTC, while event cards display the viewer's local time and timezone.
+Open [Evently](http://127.0.0.1:5173). A fresh database starts with an empty
+catalogue. Sign in as the admin, open **Admin**, and select **Create event**.
+For example, set the code to `JAZZ-001`, the name to `Harbour Jazz`, the venue
+to `Pier Hall`, the category to `Concert`, the start to a future time, the
+price to `19.95`, and the seats to `20`. Sign out, register a regular account,
+and sign in to book and cancel tickets.
 
-The booking dialog estimates prices from the catalogue in exact cents. The
-server confirms ticket count and total price, and the dashboard refreshes
-availability after success or a conflict. My bookings shows the authenticated
-user's full history and the total stored when each booking was made. An
-upcoming confirmed booking can be cancelled after confirmation. Cancelled
-bookings remain in history, and discovery fetches current seat availability
-when revisited.
+To stop the stack, stop FastAPI and Vite with Ctrl+C and run
+`docker compose stop` from the root. This keeps both database volumes.
 
-Admins can create, edit, delete, and add seats from Manage events. Date and
-time inputs use the browser's local timezone and submit a UTC timestamp.
-An ambiguous local time when clocks move back uses the earlier occurrence.
-Submitting an unchanged event start preserves the original timestamp.
-Inventory increases go through Add seats, and events with booking history
-cannot be deleted.
+## API reference
 
-Evently stores only the access token in tab-scoped `sessionStorage`. This
-keeps the session through a reload while limiting persistence. JavaScript
-running on the origin can read the token, so an XSS vulnerability could
-expose it. User profile and role are kept in memory and reloaded from
-`GET /api/auth/me` after a refresh. The backend is authoritative for roles
-and permissions. Sign-out removes the local token. An issued token is valid
-until it expires on the server.
+Send `Authorization: Bearer <access_token>` on authenticated routes. See the
+[API contract](docs/api-contract.md) for complete fields and error responses.
 
-Run the frontend checks from `frontend/`:
+| Method and route | Access | Input or behavior |
+|---|---|---|
+| `POST /api/auth/register` | Public | `name`, `email`, `password`; returns a regular-user profile |
+| `POST /api/auth/login` | Public | `email`, `password`; returns an access token, bearer token type and profile |
+| `GET /api/auth/me` | Signed in | Returns the current database-backed user profile |
+| `GET /api/events` | Signed in | Upcoming events ordered by start time and ID |
+| `GET /api/events/search` | Signed in | Optional `name`, `venue`, `category`, `start_date`, `end_date`, `min_price`, `max_price` |
+| `POST /api/events` | Admin | `event_code`, `name`, `venue`, `category`, `event_datetime`, `ticket_price`, `seats_available` |
+| `PUT /api/events/{id}` | Admin | Full replacement of the six event detail fields. Omit `seats_available`. |
+| `DELETE /api/events/{id}` | Admin | Returns 204 on deletion or 409 if booking history exists |
+| `POST /api/events/{id}/add-seats` | Admin | `{"seats": 50}` with a positive JSON integer |
+| `POST /api/events/{id}/book` | Signed in | `{"tickets": 2}` with a positive JSON integer |
+| `GET /api/bookings/me` | Signed in | Owner's confirmed and cancelled bookings, newest first |
+| `POST /api/bookings/{id}/cancel` | Booking owner | Cancels once before the event starts and returns the updated booking |
+
+## Transactions and design decisions
+
+- Booking locks the event with `SELECT FOR UPDATE` before reading the database
+  clock and checking inventory. It commits the booking and inventory reduction
+  together. Cancellation locks the event first and the booking second, checks
+  ownership, time and status again, and commits seat restoration and status
+  together. Failed writes roll back. Admin inventory writes share the event lock.
+- Remaining seats change through booking, cancellation and Add seats. PUT
+  updates event details only. Deletion returns a conflict for any booking
+  history, including cancelled bookings. Booking totals and original booking
+  timestamps remain unchanged when an event is edited or a booking cancelled.
+- Name and venue use case-insensitive substring matching. Category uses
+  case-insensitive exact matching. Supplied filters combine with AND.
+  Date-only bounds include the full UTC boundary days. Timestamp bounds
+  require a timezone offset and are inclusive. Price bounds are inclusive.
+- The admin form converts local time to a UTC timestamp. In a repeated local
+  hour at the end of daylight saving time, it uses the earlier occurrence.
+- The SPA stores the access token in tab-scoped `sessionStorage` to survive
+  reloads, and reloads the user profile from the API. JavaScript on the origin
+  can read the token, so XSS could expose it. Signing out clears local state.
+  Issued tokens expire after 30 minutes. There is no server-side token
+  revocation or refresh-token flow.
+
+## Testing and TDD
+
+From the repository root, with the setup dependencies installed:
 
 ```sh
-npm test
-npm run lint
-npm run format:check
-npm run build
+docker compose up -d --wait postgres-test
+(cd backend && uv run --locked ruff check . && uv run --locked ruff format --check .)
+(cd backend && uv run --locked pytest --cov=app --cov-branch --cov-report=term-missing)
+(cd frontend && npm run lint && npm run format:check && npm test && npm run build)
+(cd frontend && npx playwright install chromium)
+(cd backend && uv run --locked python -m scripts.run_e2e)
 ```
 
-## Full-stack integration
+The backend tests migrate a unique PostgreSQL schema for each run and clean up
+only that schema. Concurrency tests coordinate independent connections and
+assert the final inventory and booking rows. The browser runner provisions a
+separate database and verifies persistence across API and PostgreSQL restarts.
+See the [integration guide](docs/integration.md) for using an installed
+Chromium browser and for manual procedures.
 
-See [the full-stack integration checks](docs/integration.md) for the isolated
-Playwright runner, restart verification, and manual browser procedures.
+Backend features were developed in groups using failing tests, passing
+implementations and refactoring where meaningful. The history records, for
+example, booking RED `97c477e` and GREEN `803e6f1`, and audit RED `054402b`
+and GREEN `f785bbb`. Some Stage 3 edge cases reproduced during GREEN do
+not have individual RED commits. See the
+[traceability matrix](docs/requirement-traceability.md) for the Git audit and
+the [test report](docs/test-report.md) for observed results.
 
-## Frontend API contract
+## Application screenshots
 
-See [the API contract](docs/api-contract.md) for the request and response
-fields, authorization, and error formats. The API serves its generated schema
-at `/openapi.json`. Set `CORS_ALLOWED_ORIGINS` in the root `.env` to a JSON array
-of frontend origins. If unset or empty, browsers may use the API from the
-same origin only.
+These screenshots were captured by Playwright against the running React,
+FastAPI and PostgreSQL stack with disposable fixture data.
 
-## Event management
+### Registration
 
-Use a bearer token on all event routes. Admins create events with
-`POST /api/events`. Supply `event_code`, `name`, `venue`, `category`,
-`event_datetime` with an explicit timezone offset, `ticket_price` with up
-to two decimal places, and a non-negative integer `seats_available`. Event
-codes can contain up to 128 characters.
-Prices are serialized as decimal strings. `GET /api/events` returns upcoming
-events in date and ID order, including sold-out events.
+![Evently registration form](docs/screenshots/registration.png)
 
-`PUT /api/events/{id}` is an admin-only full replacement of the six detail
-fields. Supply all six fields each time, including the event code. You can
-keep the event's existing code. Omit `seats_available` from PUT. The
-server rejects it with 422 and preserves remaining inventory and historical
-booking prices.
+### Upcoming events
 
-`DELETE /api/events/{id}` is admin-only. It returns 204 on success, 404
-for a missing event, and 409 if the event has any booking history, including
-cancelled bookings.
+![Discover dashboard with upcoming events and seat counts](docs/screenshots/discovery.png)
 
-`POST /api/events/{id}/add-seats` is admin-only. Send `{"seats": 50}` with a
-positive JSON integer. The server locks the event row, increments remaining
-inventory in one transaction, and returns the updated event. An increase
-that would put available seats plus confirmed tickets above the PostgreSQL
-integer limit returns 409. This leaves room to restore confirmed tickets when
-their bookings are cancelled.
+### Search and filtering
 
-## Search events
+![Search form with venue, category, date and price filters applied](docs/screenshots/search.png)
 
-`GET /api/events/search` requires a bearer token. Omitting all filters returns
-the same upcoming events as the dashboard, including sold-out events. Results
-are ordered by event datetime and then ID. No matches returns an empty array.
+### Ticket booking
 
-- `name` and `venue` match case-insensitive substrings. Characters such as
-  `%` and `_` are literal. `category` matches the entire category
-  case-insensitively. Blank text filters are ignored.
-- `start_date` and `end_date` accept `YYYY-MM-DD` dates or ISO 8601 timestamps
-  with an explicit offset. A date-only start includes UTC midnight. A date-only
-  end includes the entire UTC day through 23:59:59.999999. Timestamps are
-  converted to UTC and both exact bounds are inclusive. An event must still
-  be upcoming to appear in the results.
-- `min_price` and `max_price` are inclusive, non-negative decimal bounds.
-  Filters combine with AND. Malformed bounds and reversed ranges return 422.
+![Booking dialog for two Harbour Jazz tickets with a total of 39.90](docs/screenshots/booking-dialog.png)
 
-For example, `GET /api/events/search?name=jazz&category=music&max_price=25.00`
-finds upcoming music events whose name contains “jazz” and costs at most 25.00.
+### My Bookings
 
-## Book tickets
+![Confirmed booking showing the original total and a cancel action](docs/screenshots/my-bookings.png)
 
-`POST /api/events/{id}/book` requires a bearer token. Send `{"tickets": 2}`
-with a positive JSON integer. The booking belongs to the signed-in user.
-A successful request returns 201 with the booking ID, user ID, event ID,
-ticket count, total price as a decimal string, UTC booking time, and
-`confirmed` status.
+### Cancelled booking
 
-Malformed requests return 422 and unknown events return 404. A request
-returns 409 if the event has started or there are too few seats. The service
-locks the event row before checking inventory and the start time. It uses
-the same lock as add-seats and commits the booking and inventory together.
-The stored total uses the ticket price at booking time.
+![Cancelled booking remains in history with its original total](docs/screenshots/cancelled-booking.png)
 
-## Booking history and cancellation
+### Admin event management
 
-`GET /api/bookings/me` requires a bearer token and returns the signed-in
-user's confirmed and cancelled bookings, newest first by booking time and
-then by ID. Each booking includes its historical total and an `event`
-object with the event's current name, code, venue, category, and start time.
+![Admin upcoming events table with create, edit, add seats and delete controls](docs/screenshots/admin.png)
 
-`POST /api/bookings/{id}/cancel` requires the original booker's bearer token
-and accepts no request body. Success returns the updated booking with status
-`cancelled`, preserving its total and booking time. The event is locked
-before the booking. Cancellation and seat restoration commit together.
+### Mobile discovery
 
-A missing booking returns 404. A different user, including an admin, receives
-403. An already cancelled booking or an event at or after its start time
-returns 409. If existing inventory data leaves too little integer capacity
-to restore the seats, cancellation returns 409 and keeps the booking confirmed.
-
-## Tests and lint
-
-From `backend/`:
-
-```sh
-uv run --locked pytest --cov=app --cov-branch --cov-report=term-missing
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-```
-
-`uv run alembic current` reports the development database's revision.
-`uv run alembic check` compares the migrated schema with ORM metadata.
-`docs/` is reserved for screenshots and supporting documentation.
-
-## Assessment traceability
-
-The [requirement traceability and quality audit](docs/requirement-traceability.md)
-maps the assessment requirements to implementation, tests and submission status.
+![Discovery page at a 390 pixel viewport with stacked filters and event cards](docs/screenshots/discover-390.png)
 
 ## My AI Usage
 
-ChatGPT contributed to the assessment requirements review and stage planning.
-Codex implemented the Stage 1 foundation, ran verification, and recorded the
-health endpoint's failing and passing steps in Git. Codex also implemented
-and tested the PostgreSQL models, migrations, isolated tests, authentication,
-protected event management, event search, ticket booking, booking history,
-transactional cancellation, backend contract verification, and the Evently
-frontend foundation, authentication, event discovery, booking, cancellation, admin event management, and full-stack verification. ImageGen provided the discovery page's concert photograph.
-Using AI accelerated setup and review while the observed test runs established
-the endpoint behavior.
-The `prompts/` directory is reserved for complete original AI conversation histories.
+- **ChatGPT** helped analyze the assessment, plan the architecture and draft
+  the stage-by-stage development prompts.
+- **Codex** assisted with implementation, test generation, debugging,
+  full-stack verification, code review and documentation.
+- **ImageGen** generated the concert photo used on the discovery page. The
+  screenshots above are browser captures of the application.
+
+AI suggestions were checked against the assessment, actual route contracts,
+test failures and subsequent passing runs. PostgreSQL integration tests verified
+constraints and row locking. Browser journeys verified that the frontend and
+backend worked together. Work was organized into small stages and Git commits
+with AI co-author trailers.
+
+Two examples of why verification mattered are timestamp validation and
+cancellation focus. The initial parser accepted malformed timestamps that
+Python normalized, and the cancellation dialog left keyboard focus on the
+page body after its trigger disappeared. Both were reproduced with failing
+tests before fixes were committed.
+
+**Author reflection pending.** Add your own account of how AI affected your
+workflow, which suggestions you changed or rejected, and what you verified
+personally. The factual draft above describes the observed project work.
+
+The original conversation histories are a separate deliverable. See the
+[submission checklist](docs/submission.md) for their status.
+
+## Known limitations
+
+This assessment runs locally with application-level authentication and a
+disposable PostgreSQL setup. No public deployment has been verified.
+The catalogue and booking history return complete result sets without
+pagination. Browser verification used Chromium at desktop, tablet and
+mobile widths. The [submission checklist](docs/submission.md) tracks the
+personal reflection, AI histories and other handoff items.
