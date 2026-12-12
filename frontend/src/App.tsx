@@ -9,6 +9,7 @@ import {
 import { PageLayout } from './components/PageLayout'
 import { AccountPage } from './pages/AccountPage'
 import { DiscoverPage } from './pages/DiscoverPage'
+import { MyBookingsPage } from './pages/MyBookingsPage'
 import { WorkspacePage } from './pages/WorkspacePage'
 
 export function App() {
@@ -29,12 +30,9 @@ export function App() {
             </Route>
             <Route element={<SignedInOnly />}>
               <Route index element={<DiscoverPage />} />
-              <Route
-                path="my-bookings"
-                element={<WorkspacePage area="bookings" />}
-              />
+              <Route path="my-bookings" element={<MyBookingsPage />} />
               <Route element={<AdminOnly />}>
-                <Route path="admin" element={<WorkspacePage area="admin" />} />
+                <Route path="admin" element={<WorkspacePage />} />
               </Route>
             </Route>
           </Route>

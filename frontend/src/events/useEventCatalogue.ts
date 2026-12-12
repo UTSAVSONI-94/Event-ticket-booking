@@ -47,7 +47,9 @@ export function useEventCatalogue() {
   }
 }
 
-export function useEventClock(events: EventView[]) {
+export function useEventClock(
+  events: readonly Pick<EventView, 'event_datetime'>[],
+) {
   const [now, setNow] = useState(Date.now)
 
   useEffect(() => {

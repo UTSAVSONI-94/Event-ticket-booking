@@ -90,8 +90,11 @@ UTC, while event cards display the viewer's local time and timezone.
 
 The booking dialog estimates prices from the catalogue in exact cents. The
 server confirms ticket count and total price, and the dashboard refreshes
-availability after success or a conflict. My bookings and admin actions are
-planned for later stages.
+availability after success or a conflict. My bookings shows the authenticated
+user's full history and the total stored when each booking was made. An
+upcoming confirmed booking can be cancelled after confirmation. Cancelled
+bookings remain in history, and discovery fetches current seat availability
+when revisited. Admin actions are planned for a later stage.
 
 Evently stores only the access token in tab-scoped `sessionStorage`. This
 keeps the session through a reload while limiting persistence. JavaScript
@@ -218,7 +221,7 @@ health endpoint's failing and passing steps in Git. Codex also implemented
 and tested the PostgreSQL models, migrations, isolated tests, authentication,
 protected event management, event search, ticket booking, booking history,
 transactional cancellation, backend contract verification, and the Evently
-frontend foundation, authentication, and event discovery and booking. ImageGen provided the discovery page's concert photograph.
+frontend foundation, authentication, event discovery, booking, and cancellation. ImageGen provided the discovery page's concert photograph.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.

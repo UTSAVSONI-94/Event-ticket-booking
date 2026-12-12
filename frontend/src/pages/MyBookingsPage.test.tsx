@@ -209,7 +209,7 @@ test('cancels once, preserves history and price, then reloads restored seats on 
     updated.queryByRole('button', { name: /^Cancel booking for/ }),
   ).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('link', { name: 'Discover', exact: true }))
+  await user.click(screen.getByRole('link', { name: 'Discover' }))
   const event = within(
     await screen.findByRole('article', { name: 'Harbour Jazz' }),
   )
