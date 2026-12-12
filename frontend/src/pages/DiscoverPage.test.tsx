@@ -237,7 +237,7 @@ test('validates quantity and computes the expected total with exact decimal arit
   const confirm = dialog.getByRole('button', { name: 'Confirm booking' })
   expect(quantity).toHaveAttribute('max', '3')
   expect(dialog.getByText('Pier Hall')).toBeVisible()
-  expect(dialog.getByText('19.95')).toBeVisible()
+  expect(dialog.getAllByText('19.95')).toHaveLength(2)
 
   for (const value of ['0', '-1', '1.5', '4', '']) {
     fireEvent.change(quantity, { target: { value } })

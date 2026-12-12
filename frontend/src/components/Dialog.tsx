@@ -7,9 +7,16 @@ interface DialogProps {
   title: string
   onClose: () => void
   children: ReactNode
+  dismissible?: boolean
 }
 
-export function Dialog({ open, title, onClose, children }: DialogProps) {
+export function Dialog({
+  open,
+  title,
+  onClose,
+  children,
+  dismissible = true,
+}: DialogProps) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -35,7 +42,7 @@ export function Dialog({ open, title, onClose, children }: DialogProps) {
       className="dialog-panel"
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        if (dismissible) onClose()
       }}
     >
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -47,6 +54,7 @@ export function Dialog({ open, title, onClose, children }: DialogProps) {
           variant="ghost"
           className="icon-button"
           aria-label="Close dialog"
+          disabled={!dismissible}
           onClick={onClose}
         >
           <X size={20} aria-hidden="true" />

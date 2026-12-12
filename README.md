@@ -83,8 +83,15 @@ npm run dev
 
 Open `http://localhost:5173`. `VITE_API_BASE_URL` configures the shared Axios
 client. The default local API is `http://127.0.0.1:8000`. Start the backend
-and PostgreSQL before registering or signing in. Live event data, booking
-actions, and admin controls are planned for later stages.
+and PostgreSQL before registering or signing in. After sign-in, the dashboard
+loads upcoming events from FastAPI. Apply Filters searches the full server
+catalogue, and Clear Filters reloads upcoming events. Date-only filters use
+UTC, while event cards display the viewer's local time and timezone.
+
+The booking dialog estimates prices from the catalogue in exact cents. The
+server confirms ticket count and total price, and the dashboard refreshes
+availability after success or a conflict. My bookings and admin actions are
+planned for later stages.
 
 Evently stores only the access token in tab-scoped `sessionStorage`. This
 keeps the session through a reload while limiting persistence. JavaScript
@@ -211,7 +218,7 @@ health endpoint's failing and passing steps in Git. Codex also implemented
 and tested the PostgreSQL models, migrations, isolated tests, authentication,
 protected event management, event search, ticket booking, booking history,
 transactional cancellation, backend contract verification, and the Evently
-frontend foundation and authentication. ImageGen provided the discovery page's concert photograph.
+frontend foundation, authentication, and event discovery and booking. ImageGen provided the discovery page's concert photograph.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.
