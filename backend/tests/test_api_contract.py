@@ -9,6 +9,7 @@ from app.models import User
 API_OPERATIONS = {
     ("post", "/api/auth/register"): (201, 409, 422),
     ("post", "/api/auth/login"): (200, 401, 422),
+    ("get", "/api/auth/me"): (200, 401),
     ("post", "/api/events"): (201, 401, 403, 409, 422),
     ("get", "/api/events"): (200, 401),
     ("get", "/api/events/search"): (200, 401, 422),
@@ -35,7 +36,7 @@ def test_openapi_matches_backend_routes_and_runtime_error_contract():
 
     for (method, path), statuses in API_OPERATIONS.items():
         operation = paths[path][method]
-        protected = not path.startswith("/api/auth/")
+        protected = path not in {"/api/auth/register", "/api/auth/login"}
         assert bool(operation.get("security")) == protected
         responses = operation["responses"]
         assert set(responses) == {str(status) for status in statuses}

@@ -289,3 +289,34 @@ def test_admin_cli_leaves_existing_regular_account_unchanged(
     assert "Email is already registered." in capsys.readouterr().err
     user = db_session.scalar(select(User))
     assert (user.role, user.name) == ("user", "Ada")
+
+
+def test_current_profile_returns_safe_database_user(auth_client, db_session):
+    assert auth_client.post("/api/auth/register", json=USER).status_code == 201
+    login = auth_client.post(
+        "/api/auth/login", json={"email": USER["email"], "password": PASSWORD}
+    )
+    token = login.json()["access_token"]
+    user = db_session.scalar(select(User))
+    user.role = "admin"
+    db_session.commit()
+
+    profile = auth_client.get("/api/auth/me", headers=bearer(token))
+
+    assert profile.status_code == 200
+    assert profile.json() == {
+        "id": user.id,
+        "name": "Ada",
+        "email": "ada@example.com",
+        "role": "admin",
+    }
+    assert PASSWORD not in profile.text
+    assert user.password_hash not in profile.text
+
+
+@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer invalid"}])
+def test_current_profile_rejects_invalid_authentication(auth_client, headers):
+    response = auth_client.get("/api/auth/me", headers=headers)
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
