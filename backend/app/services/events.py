@@ -4,7 +4,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Booking, Event
-from app.schemas.events import MAX_SEATS, EventCreate, EventDetails, EventView
+from app.schemas.events import (
+    MAX_SEATS,
+    EventCreate,
+    EventDetails,
+    EventSearch,
+    EventView,
+)
 
 
 class DuplicateEventCodeError(Exception):
@@ -56,13 +62,32 @@ def create_event(session: Session, payload: EventCreate) -> EventView:
     return save_event(session, event)
 
 
-def list_upcoming_events(session: Session) -> list[EventView]:
-    events = session.scalars(
+def list_upcoming_events(
+    session: Session, filters: EventSearch | None = None
+) -> list[EventView]:
+    query = (
         select(Event)
         .where(Event.event_datetime > func.statement_timestamp())
         .order_by(Event.event_datetime, Event.id)
     )
-    return [EventView.model_validate(event) for event in events]
+    if filters is not None:
+        if filters.name:
+            query = query.where(Event.name.icontains(filters.name, autoescape=True))
+        if filters.venue:
+            query = query.where(Event.venue.icontains(filters.venue, autoescape=True))
+        if filters.category:
+            query = query.where(
+                func.lower(Event.category) == func.lower(filters.category)
+            )
+        if filters.start_date is not None:
+            query = query.where(Event.event_datetime >= filters.start_date)
+        if filters.end_date is not None:
+            query = query.where(Event.event_datetime <= filters.end_date)
+        if filters.min_price is not None:
+            query = query.where(Event.ticket_price >= filters.min_price)
+        if filters.max_price is not None:
+            query = query.where(Event.ticket_price <= filters.max_price)
+    return [EventView.model_validate(event) for event in session.scalars(query)]
 
 
 def get_event_for_update(session: Session, event_id: int) -> Event:

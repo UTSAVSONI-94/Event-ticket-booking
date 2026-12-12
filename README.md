@@ -95,6 +95,26 @@ positive JSON integer. The server locks the event row, increments remaining
 inventory in one transaction, and returns the updated event. An increase
 beyond the PostgreSQL integer limit returns 409.
 
+## Search events
+
+`GET /api/events/search` requires a bearer token. Omitting all filters returns
+the same upcoming events as the dashboard, including sold-out events. Results
+are ordered by event datetime and then ID. No matches returns an empty array.
+
+- `name` and `venue` match case-insensitive substrings. Characters such as
+  `%` and `_` are literal. `category` matches the entire category
+  case-insensitively. Blank text filters are ignored.
+- `start_date` and `end_date` accept `YYYY-MM-DD` dates or ISO 8601 timestamps
+  with an explicit offset. A date-only start includes UTC midnight. A date-only
+  end includes the entire UTC day through 23:59:59.999999. Timestamps are
+  converted to UTC and both exact bounds are inclusive. An event must still
+  be upcoming to appear in the results.
+- `min_price` and `max_price` are inclusive, non-negative decimal bounds.
+  Filters combine with AND. Malformed bounds and reversed ranges return 422.
+
+For example, `GET /api/events/search?name=jazz&category=music&max_price=25.00`
+finds upcoming music events whose name contains “jazz” and costs at most 25.00.
+
 ## Tests and lint
 
 From `backend/`:
@@ -115,7 +135,7 @@ ChatGPT contributed to the assessment requirements review and stage planning.
 Codex implemented the Stage 1 foundation, ran verification, and recorded the
 health endpoint's failing and passing steps in Git. Codex also implemented
 and tested the PostgreSQL models, migrations, isolated tests, authentication,
-and protected event management.
+protected event management, and event search.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.

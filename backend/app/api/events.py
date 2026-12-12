@@ -1,7 +1,15 @@
-from fastapi import APIRouter, HTTPException, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from app.api.dependencies import AdminUser, CurrentUser, DatabaseSession
-from app.schemas.events import AddSeats, EventCreate, EventDetails, EventView
+from app.schemas.events import (
+    AddSeats,
+    EventCreate,
+    EventDetails,
+    EventSearch,
+    EventView,
+)
 from app.services import events
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -22,6 +30,15 @@ def create_event(
 @router.get("")
 def list_events(session: DatabaseSession, user: CurrentUser) -> list[EventView]:
     return events.list_upcoming_events(session)
+
+
+@router.get("/search")
+def search_events(
+    filters: Annotated[EventSearch, Query()],
+    session: DatabaseSession,
+    user: CurrentUser,
+) -> list[EventView]:
+    return events.list_upcoming_events(session, filters)
 
 
 @router.put("/{event_id}")
