@@ -692,6 +692,8 @@ def search_codes(event_client, event_auth, filters):
         ({"max_price": "19.95"}, ["EARLY", "START"]),
         ({"min_price": "20.00", "max_price": "20.00"}, ["WORKSHOP", "SYMPHONY", "END"]),
         ({"min_price": "19.951", "max_price": "19.961"}, ["RIVER"]),
+        ({"min_price": "1e1000000"}, []),
+        ({"max_price": "1e-1000000"}, []),
         ({"name": "%_"}, ["LITERAL"]),
         ({"venue": "%_"}, ["LITERAL"]),
         ({"name": "no such event"}, []),
