@@ -74,14 +74,16 @@ export function DiscoverPage() {
             Explore events <ArrowRight size={17} aria-hidden="true" />
           </a>
         </div>
-        <img
-          className="hero-image"
-          src={concert}
-          alt="Audience at an open-air concert at dusk"
-          width={1200}
-          height={800}
-          fetchPriority="high"
-        />
+        <div className="hero-media">
+          <img
+            className="hero-image"
+            src={concert}
+            alt="Audience at an open-air concert at dusk"
+            width={1200}
+            height={800}
+            fetchPriority="high"
+          />
+        </div>
       </section>
 
       <div className="mt-7 scroll-mt-5 sm:mt-8" id="event-filters">

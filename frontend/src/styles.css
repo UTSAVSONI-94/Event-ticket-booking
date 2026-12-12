@@ -136,9 +136,12 @@
     @apply mt-6 min-h-11 sm:mt-7;
   }
 
+  .hero-media {
+    @apply relative aspect-[3/2] min-h-[205px] md:aspect-auto md:min-h-[270px];
+  }
+
   .hero-image {
-    @apply h-full max-h-[315px] min-h-[205px] w-full object-cover object-center md:min-h-[270px];
-    aspect-ratio: 3 / 2;
+    @apply absolute inset-0 size-full object-cover object-center;
   }
 
   .section-title {
@@ -205,6 +208,10 @@
 
   .admin-table td {
     @apply border-t border-line px-3 py-3 align-top text-sm wrap-anywhere;
+  }
+
+  .admin-table .admin-category {
+    min-inline-size: 7rem;
   }
 
   .admin-table .admin-actions {

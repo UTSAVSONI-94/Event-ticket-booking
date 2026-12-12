@@ -74,7 +74,9 @@ export function AdminEventTable({
             </td>
             <Cell label="Event code">{event.event_code}</Cell>
             <Cell label="Venue">{event.venue}</Cell>
-            <Cell label="Category">{event.category}</Cell>
+            <Cell label="Category" className="admin-category">
+              {event.category}
+            </Cell>
             <Cell label="Date and time">
               <time dateTime={event.event_datetime}>
                 {formatEventTime(event.event_datetime)}
