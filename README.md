@@ -115,6 +115,20 @@ are ordered by event datetime and then ID. No matches returns an empty array.
 For example, `GET /api/events/search?name=jazz&category=music&max_price=25.00`
 finds upcoming music events whose name contains “jazz” and costs at most 25.00.
 
+## Book tickets
+
+`POST /api/events/{id}/book` requires a bearer token. Send `{"tickets": 2}`
+with a positive JSON integer. The booking belongs to the signed-in user.
+A successful request returns 201 with the booking ID, user ID, event ID,
+ticket count, total price as a decimal string, UTC booking time, and
+`confirmed` status.
+
+Malformed requests return 422 and unknown events return 404. A request
+returns 409 if the event has started or there are too few seats. The service
+locks the event row before checking inventory and the start time. It uses
+the same lock as add-seats and commits the booking and inventory together.
+The stored total uses the ticket price at booking time.
+
 ## Tests and lint
 
 From `backend/`:
@@ -135,7 +149,7 @@ ChatGPT contributed to the assessment requirements review and stage planning.
 Codex implemented the Stage 1 foundation, ran verification, and recorded the
 health endpoint's failing and passing steps in Git. Codex also implemented
 and tested the PostgreSQL models, migrations, isolated tests, authentication,
-protected event management, and event search.
+protected event management, event search, and transactional ticket booking.
 Using AI accelerated setup and review while the observed test runs established
 the endpoint behavior.
 The `prompts/` directory is reserved for complete original AI conversation histories.

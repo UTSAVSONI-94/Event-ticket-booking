@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from app.api.dependencies import AdminUser, CurrentUser, DatabaseSession
+from app.schemas.bookings import BookingCreate, BookingView
 from app.schemas.events import (
     AddSeats,
     EventCreate,
@@ -10,7 +11,7 @@ from app.schemas.events import (
     EventSearch,
     EventView,
 )
-from app.services import events
+from app.services import bookings, events
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -79,4 +80,22 @@ def add_seats(
     except events.EventInventoryLimitError as error:
         raise HTTPException(
             status_code=409, detail="Adding seats would exceed the inventory limit."
+        ) from error
+
+
+@router.post("/{event_id}/book", status_code=status.HTTP_201_CREATED)
+def book_event(
+    event_id: int, payload: BookingCreate, session: DatabaseSession, user: CurrentUser
+) -> BookingView:
+    try:
+        return bookings.book_tickets(session, event_id, user.id, payload.tickets)
+    except events.EventNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Event not found.") from error
+    except bookings.EventStartedError as error:
+        raise HTTPException(
+            status_code=409, detail="Event has already started."
+        ) from error
+    except bookings.InsufficientSeatsError as error:
+        raise HTTPException(
+            status_code=409, detail="Not enough seats available."
         ) from error
