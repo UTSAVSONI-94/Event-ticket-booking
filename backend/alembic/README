@@ -1,0 +1,3 @@
+Run Alembic from backend/ with `uv run alembic`. It uses the development
+DATABASE_URL by default. To target a different database, override DATABASE_URL
+for that invocation. Stage 1 defines no application tables or revisions.
