@@ -225,6 +225,11 @@ uv run --locked ruff format --check .
 `uv run alembic check` compares the migrated schema with ORM metadata.
 `docs/` is reserved for screenshots and supporting documentation.
 
+## Assessment traceability
+
+The [requirement traceability and quality audit](docs/requirement-traceability.md)
+maps the assessment requirements to implementation, tests and submission status.
+
 ## My AI Usage
 
 ChatGPT contributed to the assessment requirements review and stage planning.
