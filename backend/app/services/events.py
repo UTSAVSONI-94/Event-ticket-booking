@@ -1,3 +1,5 @@
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
+
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
@@ -11,6 +13,9 @@ from app.schemas.events import (
     EventSearch,
     EventView,
 )
+
+PRICE_STEP = Decimal("0.01")
+PRICE_ABOVE_MAXIMUM = Decimal("10000000000.00")  # First cent above NUMERIC(12, 2).
 
 
 class DuplicateEventCodeError(Exception):
@@ -83,10 +88,18 @@ def list_upcoming_events(
             query = query.where(Event.event_datetime >= filters.start_date)
         if filters.end_date is not None:
             query = query.where(Event.event_datetime <= filters.end_date)
+        # Round inward to the nearest stored prices and keep the bound parameters
+        # representable in PostgreSQL even when the input exponent is extreme.
         if filters.min_price is not None:
-            query = query.where(Event.ticket_price >= filters.min_price)
+            minimum = min(filters.min_price, PRICE_ABOVE_MAXIMUM).quantize(
+                PRICE_STEP, rounding=ROUND_CEILING
+            )
+            query = query.where(Event.ticket_price >= minimum)
         if filters.max_price is not None:
-            query = query.where(Event.ticket_price <= filters.max_price)
+            maximum = min(filters.max_price, PRICE_ABOVE_MAXIMUM).quantize(
+                PRICE_STEP, rounding=ROUND_FLOOR
+            )
+            query = query.where(Event.ticket_price <= maximum)
     return [EventView.model_validate(event) for event in session.scalars(query)]
 
 

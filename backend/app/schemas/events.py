@@ -95,7 +95,9 @@ class EventSearch(BaseModel):
     min_price: SearchPrice | None = None
     max_price: SearchPrice | None = None
 
-    @field_validator("start_date", "end_date", mode="before")
+    @field_validator(
+        "start_date", "end_date", mode="before", json_schema_input_type=str | None
+    )
     @classmethod
     def parse_date_bound(cls, value: object, info: ValidationInfo) -> datetime | None:
         if value is None:
