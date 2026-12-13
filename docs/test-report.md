@@ -1,5 +1,29 @@
 # Test report
 
+## Stage 16.1 final rerun
+
+**Executed 13 December 2026 (IST)** against local commit `842988e` on
+macOS arm64. The dedicated PostgreSQL test container was healthy before
+Pytest ran. The backend used Python 3.12.6 and Pytest 9.2.0. The frontend
+used Node.js 24.5.0, Vitest 4.0.18 and Vite 7.3.8.
+
+| Check | Observed result |
+|---|---|
+| Backend Pytest | 215 passed, 0 failed, 0 skipped. One Starlette TestClient deprecation warning. |
+| Backend coverage | 691 of 708 lines (97.60%) and 95 of 104 branches (91.35%). Pytest displayed 97% combined coverage, rounded. |
+| Frontend Vitest | 62 passed in 8 files, 0 failed, 0 skipped. |
+| Frontend production build | Passed. TypeScript checking and Vite bundling completed. |
+
+```sh
+docker compose up -d --wait postgres-test
+(cd backend && uv run --locked pytest --cov=app --cov-branch --cov-report=term-missing)
+(cd frontend && npm test && npm run build)
+```
+
+Playwright, lint and the clean-clone checks below are prior Stage 16 results.
+
+## Stage 16 verification
+
 **Executed 13 December 2026 (IST)** on macOS arm64 using Python 3.12.6,
 Node.js 24.5.0, uv 0.11.16 and Docker Engine 29.5.3. PostgreSQL 18.7 ran in
 Docker Compose. Backend API tests used a unique schema in the dedicated
