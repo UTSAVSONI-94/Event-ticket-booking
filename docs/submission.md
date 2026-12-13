@@ -7,7 +7,7 @@
 | TDD and co-authorship | The matrix records RED and GREEN commits and the historical exceptions. AI co-author formatting was checked across the local history. |
 | README, screenshots and tests | Available in the [README](../README.md) and [test report](test-report.md). |
 | AI reflection | The [My AI Usage](../README.md#my-ai-usage) draft covers observed assistance. The author still needs to add their personal reflection. |
-| AI histories | Incomplete. The original ChatGPT planning and prompt-generation sessions, complete Codex development and verification conversations, and any separate asset-generation session must be accounted for in [prompts/](../prompts/). |
+| AI histories | Incomplete. One [user-provided ChatGPT share link](../prompts/share-links.md) is recorded pending verification. All ChatGPT planning, Codex development and verification, and any separate asset-generation sessions must be accounted for. |
 | Submission link | Pending. Choose a public GitHub URL or the Git bundle route after reviewing and committing all required histories. The supplied PDF leaves the bundle upload URL as a placeholder. |
 
 ## Conversation histories
