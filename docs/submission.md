@@ -16,7 +16,7 @@ against `f5a8227`. The packaging changes affect documentation only.
 | AI co-author trailers and meaningful commits | PASS | All 59 baseline commits through `f5a8227` carry the required Codex trailer with the prescribed spacing. The bundle restore check also validates the trailer on the packaging commit. ChatGPT is also credited on `a2fc245` and ImageGen on `d526a3d`. |
 | Genuine test-driven Git history | PASS | Examples include booking `97c477e` → `803e6f1` and admin focus `167ec78` → `3e0ee61`. The [historical replays](stage-self-review.md) document early setup failures, later verification tests and limited separate refactoring commits. |
 | Absence of committed secrets | PASS | The Stage 18 scan found no matches for the local signing key, high-confidence token and private-key signatures, hosted database credentials, or tracked real dotenv files. A reserved example hostname appeared in a database-isolation test fixture. The conversation privacy review remains separate. |
-| Fresh repository after assessment receipt | PENDING | The single root commit is `7de94928470e0361ce9f992cbd533a45e68daaf3`. Its author and committer timestamps are both 12 December 2026 at 16:15:45 IST. Confirm the assessment receipt date, time and timezone so both can be ordered, particularly if received on the same day. |
+| Fresh repository after assessment receipt | PASS | The author supplied the original Incubyte Hiring Team email. Gmail displayed **Thursday, 10 December 2026 at 10:12 PM** without a numeric offset. Interpreting the display time as IST, the first commit at **12 December 2026 at 16:15:45 IST** followed it by 42 hours, 3 minutes and 45 seconds. The single root commit is `7de94928470e0361ce9f992cbd533a45e68daaf3`. |
 | Original implementation | PASS | The local repository records an incremental implementation from a test-only root. The audit assessed local Git evidence for provenance. |
 | Git bundle submission | PENDING | The private GitHub deployment repository stays private. Prepare and verify the bundle from a clean clone of the assessment history. Upload it only after the remaining evidence is complete and the author approves submission. |
 
@@ -68,8 +68,7 @@ git clone "/path/to/Your Full Name.bundle" /path/to/bundle-restore-check
 ```
 
 Check that the restored revision contains the approved histories and the live
-links below. The assessment PDF leaves the upload URL as a placeholder. Use
-the submission channel supplied by Incubyte once the author approves upload.
+links below. Use the [submission form supplied in the Incubyte email](https://forms.gle/DJWQJkLJSkimkq5RA) after the author approves upload. The email lists the deadline as **13 December 2026 at 10:00 PM IST**.
 
 ## Deployment
 
@@ -78,5 +77,5 @@ the submission channel supplied by Incubyte once the author approves upload.
 | Production configuration preparation | PASS | Checked in the Vercel SPA rewrite and documented Render, Neon, HTTPS, environment settings, migrations and admin bootstrap. See the [deployment guide](deployment.md). |
 | Hosting and source access | PASS | Vercel Hobby, Render Free and Neon Free were used for the deployment. The existing private GitHub repository was authorized as the source, and deployment used `evently-deploy`. |
 | Live verification and URLs | PASS | [Frontend](https://event-ticket-booking-frontend-iota.vercel.app/) and [API health](https://evently-ticket-api.onrender.com/health) verified. See the [observed results](deployment.md#live-verification-results). |
-| Original AI conversations and assessment receipt | PENDING FOR SUBMISSION | Include this continuing chat once in the final history inventory, along with other assessment chats used. Confirm the receipt timestamp before submitting. |
+| Original AI conversations | PENDING FOR SUBMISSION | Include this continuing chat once in the final history inventory, along with other assessment chats used. The assessment receipt timing was verified from the author-provided email. |
 | Final submission | PENDING | The source repository remains private. No public repository or Git bundle was submitted. |
