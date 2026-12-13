@@ -266,7 +266,7 @@ test('requires deletion confirmation and keeps the event visible until success',
   ).toHaveLength(1)
   expect(screen.getByRole('row', { name: /Harbour Jazz/ })).toBeVisible()
   await act(async () => complete())
-  expect(await screen.findByText('Event deleted.')).toBeVisible()
+  expect(await screen.findByText('Event deleted.')).toHaveFocus()
   expect(
     await screen.findByRole('heading', { name: 'No upcoming events' }),
   ).toBeVisible()
