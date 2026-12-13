@@ -305,6 +305,11 @@ tests before fixes were committed.
 The original conversation histories are a separate deliverable. See the
 [submission checklist](docs/submission.md) for their status.
 
+## Deployment
+
+The [deployment guide](docs/deployment.md) covers Vercel, Render and Neon
+setup, free-plan limits, and live verification. Deployment is pending.
+
 ## Known limitations
 
 This assessment runs locally with application-level authentication and a

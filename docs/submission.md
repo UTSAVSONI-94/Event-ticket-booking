@@ -12,7 +12,7 @@ against `842988e`. The Stage 16.1 changes are documentation only.
 | Actual test reports | PASS | The [test report](test-report.md) records Stage 16.1 Pytest, Vitest and production build results and distinguishes them from the earlier Playwright results. |
 | Requirement traceability | PASS | The [traceability matrix](requirement-traceability.md) links assessment requirements to code, tests and Git evidence. |
 | Personal reflection in My AI Usage | PASS | The [README](../README.md#my-ai-usage) includes the author-provided reflection and retains the factual record of AI use, including ImageGen attribution. |
-| Original AI conversation histories | PENDING | [prompts/](../prompts/) contains one supplied ChatGPT link and no exports. See the inventory below for the missing evidence. |
+| Original AI conversation histories | PENDING | [prompts/](../prompts/) contains two supplied ChatGPT links to overlapping snapshots and no exports. See the inventory below for the missing evidence. |
 | AI co-author trailers and meaningful commits | PASS | All 53 commits through `842988e` carry the required Codex trailer with the prescribed spacing. ChatGPT is also credited on `a2fc245` and ImageGen on `d526a3d`. |
 | Genuine test-driven Git history | PASS | Examples include booking `97c477e` → `803e6f1` and admin focus `167ec78` → `3e0ee61`. The [historical replays](stage-self-review.md) document early setup failures, later verification tests and limited separate refactoring commits. |
 | Absence of committed secrets | PASS | A scan of 244 unique blobs across all 53 commits on `main` through `842988e` found no current local signing key, real `.env` or `.env.local` paths, or matching private-key and common token signatures. The real root and frontend `.env` paths are ignored. The conversation privacy review is tracked below. |
@@ -24,14 +24,23 @@ against `842988e`. The Stage 16.1 changes are documentation only.
 
 | Session or evidence | Status | Action needed |
 |---|---|---|
-| Supplied ChatGPT planning link | PASS | The [supplied link](../prompts/share-links.md) rendered the Evently assessment conversation titled “Build event ticket booking system” in a fresh, signed-out Chromium session. |
+| Supplied ChatGPT planning links | PASS | Both [supplied links](../prompts/share-links.md) rendered “Build event ticket booking system” in fresh, signed-out Chromium sessions. The second contains the full visible text of the first plus additional text, after normalizing whitespace. |
 | Complete ChatGPT planning and stage-prompt history | PENDING | Confirm that the supplied chat covers all ChatGPT planning and stage-prompt sessions, or supply the other original exports or valid links. |
 | Codex implementation, debugging and verification | PENDING | Supply the original exports or valid share links for each assessment session, including documentation and Stage 16.1. The tracked files contain no such exports or links. The exact session count requires the author's inventory. |
 | ImageGen discovery photo | PENDING | Confirm whether the asset was generated in an already listed chat. If generated in a separate session, supply its original export or valid share link. |
-| Sensitive information in conversation histories | PENDING | The supplied chat had no matches for common key or token signatures or credential assignments. The scan flagged one local user-path pattern for author review. Review the path and confirm it is intended for disclosure, or supply assessment-permitted evidence with the path redacted. Review any remaining sessions when supplied. |
+| Sensitive information in conversation histories | PENDING | Both supplied snapshots had no matches for common key or token signatures or credential assignments. The scan flagged the same local user-path pattern in both. Review the path and confirm it is intended for disclosure, or supply assessment-permitted evidence with the path redacted. Review any remaining sessions when supplied. |
 
 Keep the original conversations in the supplied formats. For the GitHub
 route, publish only after explicit approval and verify that a signed-out
 reviewer can access the repository and every shared conversation. Then submit
-the repository URL through the assessment channel. Deployment remains
-deferred while mandatory requirements are pending.
+the repository URL through the assessment channel.
+
+## Deployment
+
+| Check | Status | Evidence or action needed |
+|---|---|---|
+| Production configuration preparation | PASS | Checked in the Vercel SPA rewrite and documented Render, Neon, HTTPS, environment settings, migrations and admin bootstrap. See the [deployment guide](deployment.md). |
+| Mandatory pre-deployment evidence | PENDING | Complete and review the original AI histories and confirm the assessment receipt timing above. Final GitHub or bundle submission can remain pending during deployment. |
+| Hosting accounts and source access | PENDING | Authorize access to the provider accounts, confirm the free plans and Vercel Hobby eligibility, and provide an authorized private deployment source for Render. Enter secrets directly in provider settings. |
+| Live application verification and URLs | PENDING | Provisioning and live checks await the mandatory evidence. Add the URLs and observed hosting limits after verification. |
+| Stage 17 Codex conversation history | PENDING | Supply the original export or valid share link for the complete Stage 17 chat after the deployment work concludes. |
