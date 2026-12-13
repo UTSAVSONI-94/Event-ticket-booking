@@ -99,7 +99,7 @@ test('an admin manages events and the API rejects duplicate codes and deletion w
   await dialog
     .getByRole('button', { name: 'Delete event', exact: true })
     .click()
-  await expect(page.getByText('Event deleted.')).toBeVisible()
+  await expect(page.getByText('Event deleted.')).toBeFocused()
   await expect(temporary).toHaveCount(0)
 
   await table.getByRole('button', { name: 'Delete Security Workshop' }).click()

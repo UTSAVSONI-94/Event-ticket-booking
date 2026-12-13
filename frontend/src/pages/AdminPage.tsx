@@ -1,5 +1,5 @@
 import { CalendarDays, CircleCheck, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AdminEventDialog } from '../admin/AdminEventDialog'
 import { AdminEventTable, type EventAction } from '../admin/AdminEventTable'
 import { Button } from '../components/Button'
@@ -17,6 +17,11 @@ export function AdminPage() {
   const catalogue = useEventCatalogue()
   const [action, setAction] = useState<EventAction>()
   const [message, setMessage] = useState<string>()
+  const messageRef = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    if (message) messageRef.current?.focus()
+  }, [message])
 
   function open(next: EventAction) {
     setMessage(undefined)
@@ -36,7 +41,9 @@ export function AdminPage() {
 
       {message && (
         <p
+          ref={messageRef}
           role="status"
+          tabIndex={-1}
           className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900"
         >
           <CircleCheck size={18} className="shrink-0" aria-hidden="true" />
