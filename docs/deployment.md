@@ -1,17 +1,18 @@
 # Production deployment
 
-Stage 17 preparation for the Evently assessment demo. See the
-[submission checklist](submission.md#deployment) for the gate and current
-deployment status.
+Stage 17 deployment for the Evently assessment demo. The source is the
+private repository’s `evently-deploy` branch. See the
+[submission checklist](submission.md#deployment) for the final handoff.
 
 ## Hosting plans
 
-Provider documentation checked on 13 December 2026. Account-specific
-eligibility, quotas and provisioning remain to be confirmed in the dashboards.
+Provider documentation checked on 13 December 2026. Vercel Hobby, Render
+Free and Neon Free were selected. Render and Neon run in Singapore. No
+paid resource was created.
 
 | Service | Plan and limits |
 |---|---|
-| Vercel frontend | Hobby costs $0 and is intended for personal, non-commercial use. Confirm eligibility for this assessment demo before provisioning. [Vercel Hobby](https://vercel.com/docs/plans/hobby) |
+| Vercel frontend | Hobby costs $0 and is intended for personal, non-commercial use. The imported frontend uses the Hobby workspace. [Vercel Hobby](https://vercel.com/docs/plans/hobby) |
 | Render API | Free web service at $0, with 750 hours per workspace per calendar month. The service sleeps after 15 idle minutes and can take about a minute to wake. Free instances lack an interactive shell and a pre-deploy command. Render recommends this tier for demos and hobby workloads. Starter compute is listed at $7/month. [Free services](https://render.com/docs/free) · [Deploy steps](https://render.com/docs/deploys) · [Pricing](https://render.com/pricing) |
 | Neon PostgreSQL | Free at $0, with 100 CU-hours and 5 GB public transfer per project per month and 1 GB storage per project. Compute sleeps after five idle minutes. Hitting compute or transfer limits can suspend access until the next period. [Neon plans](https://neon.com/docs/introduction/plans) |
 
@@ -112,3 +113,16 @@ or provider health checks.
   the README and submission checklist. A cold Render API can take longer
   to wake than the frontend's 15-second request timeout. Check `/health`
   first and retry the user action after the API is ready.
+
+
+## Live verification results
+
+| Check | Observed result |
+|---|---|
+| [Vercel frontend](https://event-ticket-booking-frontend-iota.vercel.app/) | HTTPS served the app. Direct navigation to `/login`, browser registration and sign-in passed. |
+| [Render liveness](https://evently-ticket-api.onrender.com/health) | HTTPS returned HTTP 200 and `{"status":"ok"}`. Neon confirmed Alembic revision `0001` and the user, event and booking tables. |
+| CORS | The Vercel origin received HTTP 200 and its exact origin on preflight. An unrelated origin received HTTP 400 without an allow-origin header. |
+| Admin and search | An approved temporary verification administrator created a future event. Combined name, venue, category, date and price filters found the event. |
+| Booking and cancellation | API and browser checks booked two seats at a total of 39.90. Inventory dropped from five to three, the booking appeared in My Bookings, and cancellation restored inventory to five. The API rejected foreign and repeat cancellations. |
+| Persistence | After a new Render deployment completed, the same Neon database retained the event, restored inventory and cancelled booking record. |
+| Verification cleanup | The synthetic event was moved out of the upcoming catalogue and the verification administrator was returned to the regular-user role. Historical bookings remain. Use the documented CLI to create an administrator for ongoing management. |

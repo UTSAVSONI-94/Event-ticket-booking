@@ -40,7 +40,7 @@ the repository URL through the assessment channel.
 | Check | Status | Evidence or action needed |
 |---|---|---|
 | Production configuration preparation | PASS | Checked in the Vercel SPA rewrite and documented Render, Neon, HTTPS, environment settings, migrations and admin bootstrap. See the [deployment guide](deployment.md). |
-| Mandatory pre-deployment evidence | PENDING | Complete and review the original AI histories and confirm the assessment receipt timing above. Final GitHub or bundle submission can remain pending during deployment. |
-| Hosting accounts and source access | PENDING | Authorize access to the provider accounts, confirm the free plans and Vercel Hobby eligibility, and provide an authorized private deployment source for Render. Enter secrets directly in provider settings. |
-| Live application verification and URLs | PENDING | Provisioning and live checks await the mandatory evidence. Add the URLs and observed hosting limits after verification. |
-| Stage 17 Codex conversation history | PENDING | Supply the original export or valid share link for the complete Stage 17 chat after the deployment work concludes. |
+| Hosting and source access | PASS | Vercel Hobby, Render Free and Neon Free were used for the deployment. The existing private GitHub repository was authorized as the source, and deployment used `evently-deploy`. |
+| Live verification and URLs | PASS | [Frontend](https://event-ticket-booking-frontend-iota.vercel.app/) and [API health](https://evently-ticket-api.onrender.com/health) verified. See the [observed results](deployment.md#live-verification-results). |
+| Original AI conversations and assessment receipt | PENDING FOR SUBMISSION | Include this continuing chat once in the final history inventory, along with other assessment chats used. Confirm the receipt timestamp before submitting. |
+| Final submission | PENDING | The source repository remains private. No public repository or Git bundle was submitted. |

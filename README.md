@@ -307,13 +307,17 @@ The original conversation histories are a separate deliverable. See the
 
 ## Deployment
 
-The [deployment guide](docs/deployment.md) covers Vercel, Render and Neon
-setup, free-plan limits, and live verification. Deployment is pending.
+[Live Evently frontend](https://event-ticket-booking-frontend-iota.vercel.app/) ·
+[Live API health](https://evently-ticket-api.onrender.com/health)
+
+The [deployment guide](docs/deployment.md) records the verified live flows,
+setup and free-plan limits. The Render API can take about a minute to wake
+after inactivity. If the first request times out, let the API start and retry.
 
 ## Known limitations
 
-This assessment runs locally with application-level authentication and a
-disposable PostgreSQL setup. No public deployment has been verified.
+The local setup uses Docker PostgreSQL. The hosted assessment demo uses
+Neon and free hosting with cold starts.
 The catalogue and booking history return complete result sets without
 pagination. Browser verification used Chromium at desktop, tablet and
 mobile widths. The [submission checklist](docs/submission.md) tracks the
