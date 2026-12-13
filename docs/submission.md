@@ -6,12 +6,12 @@ against `842988e`. The Stage 16.1 changes are documentation only.
 | Mandatory requirement | Status | Evidence or exact action needed |
 |---|---|---|
 | Required backend and frontend functionality | PASS | The [traceability matrix](requirement-traceability.md) maps the requirements to implementation and tests. The [test report](test-report.md) records the final suites and the earlier full-stack journeys. |
-| README project, architecture, setup, API and testing documentation | PASS | These sections and the screenshot references are present in the [README](../README.md). The mandatory personal reflection is tracked below. |
+| README project, architecture, setup, API and testing documentation | PASS | These sections and the screenshot references are present in the [README](../README.md). The personal reflection has its own checklist entry. |
 | Reproducible local setup | PASS | The [test report](test-report.md#clean-clone-verification) records the earlier clean-clone setup with locked dependencies, migrations, API and frontend smoke checks and Playwright. Stage 16.1 used the existing local checkout. |
 | Actual application screenshots | PASS | Eight tracked PNG browser captures under [screenshots](screenshots/) are linked from the [README](../README.md#application-screenshots). Commit `46286ea` added the captures from the running stack. |
 | Actual test reports | PASS | The [test report](test-report.md) records Stage 16.1 Pytest, Vitest and production build results and distinguishes them from the earlier Playwright results. |
 | Requirement traceability | PASS | The [traceability matrix](requirement-traceability.md) links assessment requirements to code, tests and Git evidence. |
-| Personal reflection in My AI Usage | PENDING | The [README](../README.md#my-ai-usage) documents factual AI use. Provide the exact approved personal reflection to insert into that section. |
+| Personal reflection in My AI Usage | PASS | The [README](../README.md#my-ai-usage) includes the author-provided reflection and retains the factual record of AI use, including ImageGen attribution. |
 | Original AI conversation histories | PENDING | [prompts/](../prompts/) contains one supplied ChatGPT link and no exports. See the inventory below for the missing evidence. |
 | AI co-author trailers and meaningful commits | PASS | All 53 commits through `842988e` carry the required Codex trailer with the prescribed spacing. ChatGPT is also credited on `a2fc245` and ImageGen on `d526a3d`. |
 | Genuine test-driven Git history | PASS | Examples include booking `97c477e` → `803e6f1` and admin focus `167ec78` → `3e0ee61`. The [historical replays](stage-self-review.md) document early setup failures, later verification tests and limited separate refactoring commits. |

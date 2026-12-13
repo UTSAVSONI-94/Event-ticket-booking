@@ -258,6 +258,31 @@ FastAPI and PostgreSQL stack with disposable fixture data.
 
 ## My AI Usage
 
+### AI tools used
+
+- ChatGPT
+- OpenAI Codex
+
+### How I used AI
+
+I used ChatGPT to understand the assessment requirements, evaluate architectural decisions, identify important edge cases, and divide the implementation into manageable development stages.
+
+I used Codex during implementation to assist with writing tests, developing backend APIs, building frontend components, debugging issues, reviewing code, and preparing project documentation.
+
+The development process was divided into incremental stages rather than generating the entire application through a single prompt. Particular attention was given to Test-Driven Development, authentication, database transactions, concurrent ticket bookings, and cancellation rules.
+
+### Personal reflection
+
+Using AI helped me approach the assignment in a more structured manner and reduced the time spent on repetitive implementation tasks. It was particularly useful for identifying edge cases and exploring different approaches to backend design.
+
+One of my key takeaways was that generating working code and building reliable software are different things. AI-generated implementations still require careful validation, especially when dealing with authentication, database consistency, concurrency, and business rules.
+
+This assignment reinforced the importance of writing meaningful tests, understanding implementation decisions, and maintaining a transparent development history.
+
+I view AI as a development assistant rather than a replacement for engineering judgment. The responsibility for understanding, validating, and maintaining the final implementation remains with me.
+
+### Project record
+
 - **ChatGPT** helped analyze the assessment, plan the architecture and draft
   the stage-by-stage development prompts.
 - **Codex** assisted with implementation, test generation, debugging,
@@ -277,10 +302,6 @@ Python normalized, and the cancellation dialog left keyboard focus on the
 page body after its trigger disappeared. Both were reproduced with failing
 tests before fixes were committed.
 
-**Author reflection pending.** Add your own account of how AI affected your
-workflow, which suggestions you changed or rejected, and what you verified
-personally. The factual draft above describes the observed project work.
-
 The original conversation histories are a separate deliverable. See the
 [submission checklist](docs/submission.md) for their status.
 
@@ -291,4 +312,4 @@ disposable PostgreSQL setup. No public deployment has been verified.
 The catalogue and booking history return complete result sets without
 pagination. Browser verification used Chromium at desktop, tablet and
 mobile widths. The [submission checklist](docs/submission.md) tracks the
-personal reflection, AI histories and other handoff items.
+AI histories and other handoff items.
