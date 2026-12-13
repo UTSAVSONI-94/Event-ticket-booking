@@ -18,7 +18,7 @@ against `842988e`. The Stage 16.1 changes are documentation only.
 | Absence of committed secrets | PASS | A scan of 244 unique blobs across all 53 commits on `main` through `842988e` found no current local signing key, real `.env` or `.env.local` paths, or matching private-key and common token signatures. The real root and frontend `.env` paths are ignored. The conversation privacy review is tracked below. |
 | Fresh repository after assessment receipt | PENDING | The single root commit is `7de94928470e0361ce9f992cbd533a45e68daaf3`. Its author and committer timestamps are both 12 December 2026 at 16:15:45 IST. Confirm the assessment receipt date, time and timezone so both can be ordered, particularly if received on the same day. |
 | Original implementation | PASS | The local repository records an incremental implementation from a test-only root. The audit assessed local Git evidence for provenance. |
-| GitHub submission | PENDING | The repository has no configured Git remote and remains local. Supply the target GitHub repository or owner/name and approve publication after the evidence gaps are closed. The handoff is complete once the published URL has been delivered through the assessment submission channel. |
+| Git bundle submission | PENDING | The private GitHub deployment repository stays private. Prepare and verify the bundle from a clean clone of the assessment history. Upload it only after the remaining evidence is complete and the author approves submission. |
 
 ## Conversation inventory
 
@@ -30,10 +30,30 @@ against `842988e`. The Stage 16.1 changes are documentation only.
 | ImageGen discovery photo | PENDING | Confirm whether the asset was generated in an already listed chat. If generated in a separate session, supply its original export or valid share link. |
 | Sensitive information in conversation histories | PENDING | Both supplied snapshots had no matches for common key or token signatures or credential assignments. The scan flagged the same local user-path pattern in both. Review the path and confirm it is intended for disclosure, or supply assessment-permitted evidence with the path redacted. Review any remaining sessions when supplied. |
 
-Keep the original conversations in the supplied formats. For the GitHub
-route, publish only after explicit approval and verify that a signed-out
-reviewer can access the repository and every shared conversation. Then submit
-the repository URL through the assessment channel.
+Keep original conversations in the supplied formats. This continuing Codex
+chat covers the implementation and deployment in one history. Include it once
+through the final handoff and include any other assessment chats used. Before
+sharing an export or link, redact the database credentials posted during
+deployment. The assessment also permits redaction of personal information and
+local paths. Verify that a signed-out reviewer can open share links.
+
+## Git bundle handoff
+
+After committing the remaining evidence, create the bundle from a fresh clone
+of the local assessment branch so editor and tooling refs stay outside it.
+Substitute your full name in the output path.
+
+```sh
+git status --short
+git clone --no-local --single-branch --branch main . /path/to/bundle-source
+git -C /path/to/bundle-source bundle create "/path/to/Your Full Name.bundle" --all
+git -C /path/to/bundle-source bundle verify "/path/to/Your Full Name.bundle"
+git clone "/path/to/Your Full Name.bundle" /path/to/bundle-restore-check
+```
+
+Check that the restored revision contains the approved histories and the live
+links below. The assessment PDF leaves the upload URL as a placeholder. Use
+the submission channel supplied by Incubyte once the author approves upload.
 
 ## Deployment
 
