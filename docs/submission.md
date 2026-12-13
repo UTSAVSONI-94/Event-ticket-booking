@@ -1,46 +1,37 @@
 # Submission checklist
 
-| Assessment item | Status |
-|---|---|
-| New repository | The root commit is `7de9492`, dated 12 December 2026 at 16:15:45 IST. Confirm that the assessment arrived before this timestamp. |
-| Required functionality | Verified locally. See the [requirement matrix](requirement-traceability.md). |
-| TDD and co-authorship | The matrix records RED and GREEN commits and the historical exceptions. AI co-author formatting was checked across the local history. |
-| README, screenshots and tests | Available in the [README](../README.md) and [test report](test-report.md). |
-| AI reflection | The [My AI Usage](../README.md#my-ai-usage) draft covers observed assistance. The author still needs to add their personal reflection. |
-| AI histories | Incomplete. One [user-provided ChatGPT share link](../prompts/share-links.md) is recorded pending verification. All ChatGPT planning, Codex development and verification, and any separate asset-generation sessions must be accounted for. |
-| Submission link | Pending. Choose a public GitHub URL or the Git bundle route after reviewing and committing all required histories. The supplied PDF leaves the bundle upload URL as a placeholder. |
+Stage 16.1 audit, 13 December 2026 (IST). Application verification was run
+against `842988e`. The Stage 16.1 changes are documentation only.
 
-## Conversation histories
+| Mandatory requirement | Status | Evidence or exact action needed |
+|---|---|---|
+| Required backend and frontend functionality | PASS | The [traceability matrix](requirement-traceability.md) maps the requirements to implementation and tests. The [test report](test-report.md) records the final suites and the earlier full-stack journeys. |
+| README project, architecture, setup, API and testing documentation | PASS | These sections and the screenshot references are present in the [README](../README.md). The mandatory personal reflection is tracked below. |
+| Reproducible local setup | PASS | The [test report](test-report.md#clean-clone-verification) records the earlier clean-clone setup with locked dependencies, migrations, API and frontend smoke checks and Playwright. Stage 16.1 used the existing local checkout. |
+| Actual application screenshots | PASS | Eight tracked PNG browser captures under [screenshots](screenshots/) are linked from the [README](../README.md#application-screenshots). Commit `46286ea` added the captures from the running stack. |
+| Actual test reports | PASS | The [test report](test-report.md) records Stage 16.1 Pytest, Vitest and production build results and distinguishes them from the earlier Playwright results. |
+| Requirement traceability | PASS | The [traceability matrix](requirement-traceability.md) links assessment requirements to code, tests and Git evidence. |
+| Personal reflection in My AI Usage | PENDING | The [README](../README.md#my-ai-usage) documents factual AI use. Provide the exact approved personal reflection to insert into that section. |
+| Original AI conversation histories | PENDING | [prompts/](../prompts/) contains one supplied ChatGPT link and no exports. See the inventory below for the missing evidence. |
+| AI co-author trailers and meaningful commits | PASS | All 53 commits through `842988e` carry the required Codex trailer with the prescribed spacing. ChatGPT is also credited on `a2fc245` and ImageGen on `d526a3d`. |
+| Genuine test-driven Git history | PASS | Examples include booking `97c477e` → `803e6f1` and admin focus `167ec78` → `3e0ee61`. The [historical replays](stage-self-review.md) document early setup failures, later verification tests and limited separate refactoring commits. |
+| Absence of committed secrets | PASS | A scan of 244 unique blobs across all 53 commits on `main` through `842988e` found no current local signing key, real `.env` or `.env.local` paths, or matching private-key and common token signatures. The real root and frontend `.env` paths are ignored. The conversation privacy review is tracked below. |
+| Fresh repository after assessment receipt | PENDING | The single root commit is `7de94928470e0361ce9f992cbd533a45e68daaf3`. Its author and committer timestamps are both 12 December 2026 at 16:15:45 IST. Confirm the assessment receipt date, time and timezone so both can be ordered, particularly if received on the same day. |
+| Original implementation | PASS | The local repository records an incremental implementation from a test-only root. The audit assessed local Git evidence for provenance. |
+| GitHub submission | PENDING | The repository has no configured Git remote and remains local. Supply the target GitHub repository or owner/name and approve publication after the evidence gaps are closed. The handoff is complete once the published URL has been delivered through the assessment submission channel. |
 
-Provide original tool exports or accessible public share links for **every**
-assessment chat, including ChatGPT planning and all Codex development and
-verification chats. Include any separate ImageGen chat if one was used. If
-a tool has neither an export nor a public share mechanism, provide a
-complete copy labeled with the tool name as the assessment permits.
+## Conversation inventory
 
-Keep each export in its original format, with only permitted redactions for
-credentials, personal information and local file paths. The local Codex
-runtime has internal session records. This stage did not establish a
-complete, publication-ready set of original conversation exports. Review
-the scope and contents of each intended export before adding it to Git.
+| Session or evidence | Status | Action needed |
+|---|---|---|
+| Supplied ChatGPT planning link | PASS | The [supplied link](../prompts/share-links.md) rendered the Evently assessment conversation titled “Build event ticket booking system” in a fresh, signed-out Chromium session. |
+| Complete ChatGPT planning and stage-prompt history | PENDING | Confirm that the supplied chat covers all ChatGPT planning and stage-prompt sessions, or supply the other original exports or valid links. |
+| Codex implementation, debugging and verification | PENDING | Supply the original exports or valid share links for each assessment session, including documentation and Stage 16.1. The tracked files contain no such exports or links. The exact session count requires the author's inventory. |
+| ImageGen discovery photo | PENDING | Confirm whether the asset was generated in an already listed chat. If generated in a separate session, supply its original export or valid share link. |
+| Sensitive information in conversation histories | PENDING | The supplied chat had no matches for common key or token signatures or credential assignments. The scan flagged one local user-path pattern for author review. Review the path and confirm it is intended for disclosure, or supply assessment-permitted evidence with the path redacted. Review any remaining sessions when supplied. |
 
-## Repository or bundle handoff
-
-Once the author has supplied the histories, completed the reflection and
-confirmed receipt timing, commit the final materials and check the working
-tree. For the public repository route, publish only after approval and
-submit its URL. For the bundle route, start from the repository root and use a clean clone so
-the bundle contains the submission branch and its history. This keeps
-local Codex capture refs out of the bundle.
-
-```sh
-git status --short
-git clone --no-local --single-branch --branch main . /path/outside/the/repository/evently-submission
-cd /path/outside/the/repository/evently-submission
-git bundle create "/path/outside/the/repository/Your Full Name.bundle" --all
-git bundle verify "/path/outside/the/repository/Your Full Name.bundle"
-```
-
-Use the assessment portal or recruiter-provided upload location. Recreate
-the bundle after any subsequent commit. A bundle contains committed history,
-including the original AI materials once added.
+Keep the original conversations in the supplied formats. For the GitHub
+route, publish only after explicit approval and verify that a signed-out
+reviewer can access the repository and every shared conversation. Then submit
+the repository URL through the assessment channel. Deployment remains
+deferred while mandatory requirements are pending.
