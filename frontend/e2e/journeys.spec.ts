@@ -191,6 +191,9 @@ test('booking and cancellation update PostgreSQL inventory and preserve the book
   await capture(page, testInfo, 'booking-dialog')
   await dialog.getByRole('button', { name: 'Confirm booking' }).click()
   await expect(page.getByText(/Booking confirmed.*39\.90/)).toBeVisible()
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Booking confirmed' }),
+  ).toBeFocused()
   await expect(jazz.getByText('3 seats available')).toBeVisible()
 
   await page.getByRole('link', { name: 'My bookings' }).click()

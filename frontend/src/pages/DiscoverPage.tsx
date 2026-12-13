@@ -1,5 +1,5 @@
 import { ArrowRight, CircleCheck } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { BookingView, EventView } from '../api/types'
 import concert from '../assets/open-air-concert.jpg'
 import { EmptyState, ErrorState } from '../components/Feedback'
@@ -39,6 +39,12 @@ export function DiscoverPage() {
     booking: BookingView
     eventName: string
   }>()
+  const confirmationRef = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    if (confirmation) confirmationRef.current?.focus()
+  }, [confirmation])
+
   const currentSelection = catalogue.events.find(
     (event) => event.id === selection?.id,
   )
@@ -109,7 +115,9 @@ export function DiscoverPage() {
 
         {confirmation && (
           <p
+            ref={confirmationRef}
             role="status"
+            tabIndex={-1}
             className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
           >
             <CircleCheck size={18} className="shrink-0" aria-hidden="true" />
