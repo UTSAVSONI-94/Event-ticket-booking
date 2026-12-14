@@ -1,0 +1,5 @@
+Run Alembic from backend/ with `uv run alembic`. The CLI reads DATABASE_URL.
+Apply the schema with `uv run alembic upgrade head`. Revision 0001 can be
+downgraded to base, which removes the three application tables and their data.
+The PostgreSQL tests apply this migration in a disposable schema on the test
+database using a dedicated connection.
