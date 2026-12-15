@@ -269,7 +269,6 @@ test('regular users are denied admin writes, foreign cancellations and invalid b
   for (const [id, tickets, detail] of [
     [ids.past, 1, 'Event has already started.'],
     [ids.sold, 1, 'Not enough seats available.'],
-    [ids.jazz, 6, 'Not enough seats available.'],
   ] as const) {
     const response = await request.post(`${api}/api/events/${id}/book`, {
       headers,
@@ -278,6 +277,11 @@ test('regular users are denied admin writes, foreign cancellations and invalid b
     expect(response.status()).toBe(409)
     expect(await response.json()).toEqual({ detail })
   }
+  const overLimit = await request.post(`${jazzUrl}/book`, {
+    headers,
+    data: { tickets: 6 },
+  })
+  expect(overLimit.status()).toBe(422)
   const history = await request.get(`${api}/api/bookings/me`, { headers })
   expect(history.status()).toBe(200)
   const bookings = (await history.json()) as { id: number }[]

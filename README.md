@@ -164,7 +164,7 @@ Send `Authorization: Bearer <access_token>` on authenticated routes. See the
 | `PUT /api/events/{id}` | Admin | Full replacement of the six event detail fields. Omit `seats_available`. |
 | `DELETE /api/events/{id}` | Admin | Returns 204 on deletion or 409 if booking history exists |
 | `POST /api/events/{id}/add-seats` | Admin | `{"seats": 50}` with a positive JSON integer |
-| `POST /api/events/{id}/book` | Signed in | `{"tickets": 2}` with a positive JSON integer |
+| `POST /api/events/{id}/book` | Signed in | `{"tickets": 2}` with a JSON integer from 1 to 5 |
 | `GET /api/bookings/me` | Signed in | Owner's confirmed and cancelled bookings, newest first |
 | `POST /api/bookings/{id}/cancel` | Booking owner | Cancels once before the event starts and returns the updated booking |
 

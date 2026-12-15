@@ -8,6 +8,8 @@ import { ErrorState } from '../components/Feedback'
 import { FormInput } from '../components/FormInput'
 import { formatEventTime, formatTotal, seatLabel } from './presentation'
 
+const MAX_TICKETS_PER_BOOKING = 5
+
 interface BookingDialogProps {
   event: EventView
   now: number
@@ -41,9 +43,11 @@ export function BookingDialog({
     ? undefined
     : !Number.isSafeInteger(tickets) || tickets <= 0
       ? 'Enter a positive whole number.'
-      : tickets > event.seats_available
-        ? `Only ${seatLabel(event.seats_available)}.`
-        : undefined
+      : tickets > MAX_TICKETS_PER_BOOKING
+        ? `Book no more than ${MAX_TICKETS_PER_BOOKING} tickets at a time.`
+        : tickets > event.seats_available
+          ? `Only ${seatLabel(event.seats_available)}.`
+          : undefined
 
   async function book(submit: FormEvent<HTMLFormElement>) {
     submit.preventDefault()
@@ -131,7 +135,8 @@ export function BookingDialog({
           type="number"
           inputMode="numeric"
           min={1}
-          max={event.seats_available}
+          max={Math.min(event.seats_available, MAX_TICKETS_PER_BOOKING)}
+          hint={`Maximum ${MAX_TICKETS_PER_BOOKING} tickets per booking.`}
           step={1}
           required
           value={quantity}

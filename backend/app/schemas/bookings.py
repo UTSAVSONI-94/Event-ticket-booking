@@ -9,7 +9,7 @@ from app.schemas.types import UTCDateTime
 class BookingCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    tickets: Annotated[int, Field(strict=True, gt=0)]
+    tickets: Annotated[int, Field(strict=True, ge=1, le=5)]
 
 
 class BookingView(BaseModel):

@@ -259,7 +259,9 @@ test('shows the five-ticket limit and blocks submitting a sixth ticket', async (
   expect(quantity).toHaveAttribute('max', '5')
   expect(quantity).toHaveAccessibleDescription('Maximum 5 tickets per booking.')
   fireEvent.change(quantity, { target: { value: '6' } })
-  expect(dialog.getByText('Book no more than 5 tickets at a time.')).toBeVisible()
+  expect(
+    dialog.getByText('Book no more than 5 tickets at a time.'),
+  ).toBeVisible()
   expect(confirm).toBeDisabled()
   await user.click(confirm)
   expect(eventsAdapter).toHaveBeenCalledTimes(1)

@@ -46,7 +46,10 @@ path parameters, or search bounds return 422. IDs are integers.
   and `ticket_price` (non-negative decimal with up to two fractional digits).
   Create also requires `seats_available` as a non-negative JSON integer.
   PUT replaces the detail fields and rejects `seats_available`. Use add-seats to
-  increase remaining inventory. `tickets` and `seats` are positive JSON integers.
+  increase remaining inventory. `seats` is a positive JSON integer.
+- **Book tickets.** Send a JSON integer from 1 to 5 as `tickets`. The limit
+  applies per booking. Counts above five return HTTP 422. If a valid count
+  exceeds remaining inventory, the API returns HTTP 409.
 - **Event.** All six detail fields, plus `id`, `seats_available`, `created_at`,
   and `updated_at`. Monetary responses are decimal strings and timestamps use UTC.
 - **Booking.** `id`, `user_id`, `event_id`, `tickets`, `total_price` (decimal
