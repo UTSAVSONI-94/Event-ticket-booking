@@ -250,6 +250,25 @@ test('validates quantity and computes the expected total with exact decimal arit
   expect(eventsAdapter).toHaveBeenCalledTimes(1)
 })
 
+test('shows the five-ticket limit and blocks submitting a sixth ticket', async () => {
+  start([{ ...concert, seats_available: 12 }])
+  const { user, dialog } = await openBooking()
+  const quantity = dialog.getByRole('spinbutton', { name: 'Ticket quantity' })
+  const confirm = dialog.getByRole('button', { name: 'Confirm booking' })
+
+  expect(quantity).toHaveAttribute('max', '5')
+  expect(quantity).toHaveAccessibleDescription('Maximum 5 tickets per booking.')
+  fireEvent.change(quantity, { target: { value: '6' } })
+  expect(dialog.getByText('Book no more than 5 tickets at a time.')).toBeVisible()
+  expect(confirm).toBeDisabled()
+  await user.click(confirm)
+  expect(eventsAdapter).toHaveBeenCalledTimes(1)
+
+  fireEvent.change(quantity, { target: { value: '5' } })
+  expect(dialog.getByText('99.75')).toBeVisible()
+  expect(confirm).toBeEnabled()
+})
+
 test('successful booking uses the server total, avoids optimistic changes, and reloads inventory', async () => {
   start()
   const { user, dialog } = await openBooking()

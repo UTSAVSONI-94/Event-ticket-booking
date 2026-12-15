@@ -67,7 +67,7 @@ def test_creates_confirmed_booking_and_reduces_inventory(
     assert db_session.get(Event, event_id).seats_available == 5 - tickets
 
 
-@pytest.mark.parametrize(("seats", "tickets"), [(5, 6), (0, 1)])
+@pytest.mark.parametrize(("seats", "tickets"), [(4, 5), (0, 1)])
 def test_rejects_insufficient_inventory(
     event_client, event_auth, db_session, bookable_event, seats, tickets
 ):
@@ -84,6 +84,24 @@ def test_rejects_insufficient_inventory(
     assert response.status_code == 409
     assert response.json() == {"detail": "Not enough seats available."}
     assert_no_booking(db_session, event_id, seats)
+
+
+def test_rejects_more_than_five_tickets_even_when_inventory_is_available(
+    event_client, event_auth, db_session, bookable_event
+):
+    event_id = bookable_event.id
+    bookable_event.seats_available = 12
+    db_session.commit()
+
+    response = event_client.post(
+        f"/api/events/{event_id}/book",
+        json={"tickets": 6},
+        headers=event_auth["user"],
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "tickets"]
+    assert_no_booking(db_session, event_id, 12)
 
 
 def test_rejects_past_event(event_client, event_auth, db_session, bookable_event):
